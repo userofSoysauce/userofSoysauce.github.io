@@ -212,13 +212,6 @@
       .folder-hero h2 { font-family: "Shippori Mincho B1", serif; font-size: clamp(1.45rem, 4.5vw, 2rem); font-weight: 800; margin: 0 0 8px; overflow-wrap: anywhere; }
       .folder-hero .desc { color: var(--ink-2); margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
       .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-      /* folder deep-link copy fallback: shown only when the clipboard
-         write failed, holding the link in a selectable field so it can
-         still be taken by long-press copy */
-      .folder-link-fallback { margin-top: 10px; }
-      .folder-link-fallback input { width: 100%; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface-2); color: var(--ink); padding: 8px 11px; font-size: 0.85rem; font-family: inherit; }
-      .folder-link-note { color: var(--ink-3); font-size: 0.78rem; margin: 6px 0 0; }
-
       .file-list { display: flex; flex-direction: column; gap: 10px; }
       .file-row {
         display: flex; align-items: flex-start; gap: 14px; background: var(--surface);
@@ -3629,8 +3622,6 @@
               '<button type="submit" class="btn primary">開く</button></form>' +
               '<p class="pw-error" id="folder-pw-error">合言葉が違います。もう一度お試しください。</p>' +
             "</div>" +
-            '<div class="hero-actions"><button class="btn small" id="btn-copy-folder-link" type="button">このフォルダのリンクをコピー</button></div>' +
-            folderLinkFallbackHTML() +
           "</div>";
         $("#subfolder-section").hidden = true;
         var fileSection = $("#file-section");
@@ -3648,13 +3639,6 @@
             $("#folder-pw-error").classList.add("show");
             $("#folder-pw-input").select();
           }
-        });
-        var lockCopyBtn = $("#btn-copy-folder-link");
-        if (lockCopyBtn) lockCopyBtn.addEventListener("click", function () {
-          /* the copied link names the folder the reader actually came
-             for (past this gate), so it reopens at the same place */
-          var target = (pendingFolderTarget && folderById(pendingFolderTarget)) ? pendingFolderTarget : gate.id;
-          copyFolderLink(target);
         });
         setTimeout(function () { var i = $("#folder-pw-input"); if (i) i.focus(); }, 60);
         renderStats();
@@ -3694,17 +3678,11 @@
               '<button class="btn small" id="btn-edit-folder">フォルダを編集</button>' +
               '<button class="btn small danger" id="btn-delete-folder">フォルダを削除</button>' +
             "</div>" +
-            '<div class="hero-actions">' +
-              '<button class="btn small" id="btn-copy-folder-link" type="button">このフォルダのリンクをコピー</button>' +
-              (isFolderLocked(f) && !isAdmin ? '<button class="btn small" id="btn-relock-folder">再度ロックする</button>' : "") +
-            "</div>" +
-            folderLinkFallbackHTML() +
+            (isFolderLocked(f) && !isAdmin ? '<div class="hero-actions"><button class="btn small" id="btn-relock-folder">再度ロックする</button></div>' : "") +
             galleryViewerHTML(f, "data-hero-thumb", "hero-gallery") +
           "</div>";
         $("#btn-edit-folder").addEventListener("click", function () { openFolderForm(f.id); });
         $("#btn-delete-folder").addEventListener("click", function () { askDeleteFolder(f.id); });
-        var copyLinkBtn = $("#btn-copy-folder-link");
-        if (copyLinkBtn) copyLinkBtn.addEventListener("click", function () { copyFolderLink(f.id); });
         var relockBtn = $("#btn-relock-folder");
         if (relockBtn) relockBtn.addEventListener("click", function () {
           delete unlockedFolders[f.id];
@@ -3817,75 +3795,16 @@
         if (!m) return null;
         try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
       }
-      var PUBLIC_LINK = "https://userofsoysauce.github.io/user-memo";
-      function folderLinkFor(id) {
-        /* The copied link is always built on the site's public link,
-           never on the address this page happens to be open at: that
-           address is an internal gateway URL which cannot be opened
-           from elsewhere. */
-        return PUBLIC_LINK + "#f=" + encodeURIComponent(id);
-      }
       function syncFolderHash(id) {
         try {
           /* Only the fragment is ever written here (or dropped, via
              path+query): the page's own address is never read as a
-             whole or copied anywhere — shareable folder links are
-             built from PUBLIC_LINK in folderLinkFor() above. */
+             whole or copied anywhere. */
           var target = id ? "#f=" + encodeURIComponent(id) : "";
           if (window.location.hash === target) return;
           history.replaceState(history.state, "", id ? target : window.location.pathname + window.location.search);
         } catch (e) {}
       }
-      function folderLinkFallbackHTML() {
-        return '<div class="folder-link-fallback" id="folder-link-fallback" hidden>' +
-          '<input type="text" id="folder-link-input" readonly value="" aria-label="このフォルダのリンク" />' +
-          '<p class="folder-link-note">コピーできなかったときは、このリンクを長押しでコピーできます</p></div>';
-      }
-      function showFolderLinkFallback(text) {
-        var wrap = $("#folder-link-fallback");
-        var input = $("#folder-link-input");
-        if (!wrap || !input) { toast("コピーできませんでした", 3600); return; }
-        input.value = text;
-        wrap.hidden = false;
-        try { input.focus(); input.select(); input.setSelectionRange(0, text.length); } catch (e) {}
-        toast("リンクを表示しました。長押しでコピーしてください", 3600);
-      }
-      /* Copy this folder's own link. Like the data export, the copy
-         runs synchronously inside the tap handler (a temporary
-         textarea + execCommand, with the async clipboard API started
-         in the same gesture), which is what framed pages and in-app
-         browsers require; when both routes fail, the link is shown
-         on screen for a long-press copy instead. */
-      function copyFolderLink(id) {
-        var text = folderLinkFor(id);
-        var ok = false;
-        var ta = document.createElement("textarea");
-        ta.setAttribute("readonly", "");
-        ta.style.position = "fixed";
-        ta.style.left = "0";
-        ta.style.top = "0";
-        ta.style.width = "10px";
-        ta.style.height = "10px";
-        ta.style.opacity = "0.01";
-        document.body.appendChild(ta);
-        try {
-          ta.value = text;
-          ta.focus();
-          ta.select();
-          ta.setSelectionRange(0, text.length);
-          ok = !!document.execCommand("copy");
-        } catch (e) { ok = false; }
-        document.body.removeChild(ta);
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          try {
-            var p = navigator.clipboard.writeText(text);
-            if (p && typeof p.then === "function") { p.then(function () {}, function () {}); ok = true; }
-          } catch (e) {}
-        }
-        if (ok) toast("このフォルダのリンクをコピーしました");
-        else showFolderLinkFallback(text);
-      }
-
       function showHome() {
         currentFolderId = null;
         pendingFolderTarget = null;
