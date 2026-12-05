@@ -168,7 +168,7 @@
         align-self: flex-start; background: rgba(16,18,16,0.78); color: #f2f2ee;
         font-size: 0.72rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; letter-spacing: 0.06em;
       }
-      .gallery-swipe-hint { text-align: center; color: var(--ink-3); font-size: 0.78rem; margin: 4px 0 0; }
+      .gallery-swipe-hint { text-align: center; color: var(--ink-3); font-size: 0.78rem; margin: 4px 0 6px; }
       .gallery-counter { text-align: center; color: var(--ink-3); font-size: 0.78rem; font-weight: 700; margin-top: 4px; }
       .gallery-comment {
         white-space: pre-wrap; overflow-wrap: anywhere; text-align: left;
@@ -432,7 +432,8 @@
       .gallery-strip { display: flex; gap: 8px; padding: 10px 12px; background: var(--surface-2); border-top: 1px solid var(--line); flex-wrap: wrap; }
       /* the thumbnail strip now sits ABOVE the pager's main area, so a
          page can be switched without scrolling past a long page first;
-         the counter and the hint stay below the main area. strip-above
+         the hint sits right under the strip, above the main area;
+         only the counter stays below the main area. strip-above
          drops the top border (the main area below carries its own
          border); strip-reader keeps the reader's plain centered look
          the strip had when it sat under the main area. */
@@ -2104,15 +2105,15 @@
               return '<button type="button" class="gthumb gallery-thumb' + (i === 0 ? " active" : "") + '" ' + attr + '="' + esc(pg.src) + '" data-gindex="' + i + '" aria-label="ページ' + (i + 1) + 'を表示"><img src="' + esc(pg.src) + '" alt="" loading="lazy" /></button>';
             }).join("") + "</div>";
           }
-          /* the thumbnail strip goes ABOVE the main area so pages can
-             be switched without scrolling; the counter and the hint
-             stay below the main area, where they were */
+          /* the thumbnail strip and the swipe hint go ABOVE the main
+             area so pages can be switched without scrolling; only the
+             counter stays below the main area */
           return (label === "" ? "" : '<p class="gallery-label">' + esc(label || "中のページ") + "</p>") +
             stripHTML +
+            (multiP ? '<p class="gallery-swipe-hint">ボタンをタップで切り替えられます</p>' : "") +
             '<div class="' + mainClass + '" data-gallery-main data-count="' + pages.length + '">' + mainInner + "</div>" +
             pCommentHTML +
-            (multiP ? '<p class="gallery-counter" data-gallery-counter>1 / ' + pages.length + '</p>' : "") +
-            (multiP ? '<p class="gallery-swipe-hint">ボタンをタップで切り替えられます</p>' : "");
+            (multiP ? '<p class="gallery-counter" data-gallery-counter>1 / ' + pages.length + '</p>' : "");
         }
         var imgs = (item && item.images) || [];
         if (!imgs.length) return "";
@@ -2127,10 +2128,10 @@
         }
         return (label === "" ? "" : '<p class="gallery-label">' + esc(label || "中の画像") + "</p>") +
           galleryStripHTML(item, attr, mainClass === "reader-gallery" ? " strip-reader" : " strip-above") +
+          (multi ? '<p class="gallery-swipe-hint">ボタンをタップで切り替えられます</p>' : "") +
           '<div class="' + mainClass + '" data-gallery-main data-count="' + imgs.length + '"><img class="hero-main-img" src="' + esc(imgs[0]) + '" alt="" draggable="false" /></div>' +
           commentHTML +
-          (multi ? '<p class="gallery-counter" data-gallery-counter>1 / ' + imgs.length + '</p>' : "") +
-          (multi ? '<p class="gallery-swipe-hint">ボタンをタップで切り替えられます</p>' : "");
+          (multi ? '<p class="gallery-counter" data-gallery-counter>1 / ' + imgs.length + '</p>' : "");
       }
       function wireGallery(container, attr, mainSelector, comments, pages) {
         /* pages mode (galleries): pages is the mixed image/text page

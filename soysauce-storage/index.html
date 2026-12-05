@@ -164,7 +164,7 @@
         align-self: flex-start; background: rgba(16,18,16,0.78); color: #f2f2ee;
         font-size: 0.72rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; letter-spacing: 0.06em;
       }
-      .gallery-swipe-hint { text-align: center; color: var(--ink-3); font-size: 0.78rem; margin: 4px 0 0; }
+      .gallery-swipe-hint { text-align: center; color: var(--ink-3); font-size: 0.78rem; margin: 4px 0 6px; }
       .gallery-counter { text-align: center; color: var(--ink-3); font-size: 0.78rem; font-weight: 700; margin-top: 4px; }
       .gallery-comment {
         white-space: pre-wrap; overflow-wrap: anywhere; text-align: left;
@@ -2305,13 +2305,15 @@
             }).join("") + "</div>";
           }
           /* the thumbnail strip sits ABOVE the main view so pages can
-             be switched without scrolling past a long page; the
-             counter and hint stay below the main view as before */
+             be switched without scrolling past a long page; the hint
+             sits with it above the main view, near the thumbnail
+             buttons, and only the counter stays below the main view */
           return (label === "" ? "" : '<p class="gallery-label">' + esc(label || "中のページ") + "</p>") +
+            (multiP ? '<p class="gallery-swipe-hint">ボタンをタップで切り替えられます</p>' : "") +
             stripHTML +
             '<div class="' + mainClass + '" data-gallery-main data-count="' + pages.length + '">' + mainInner + "</div>" +
             pCommentHTML +
-            (multiP ? '<p class="gallery-counter" data-gallery-counter>1 / ' + pages.length + '</p><p class="gallery-swipe-hint">ボタンをタップで切り替えられます</p>' : "");
+            (multiP ? '<p class="gallery-counter" data-gallery-counter>1 / ' + pages.length + '</p>' : "");
         }
         var imgs = (item && item.images) || [];
         if (!imgs.length) return "";
@@ -2325,10 +2327,11 @@
           commentHTML = '<p class="gallery-comment" data-gallery-comment' + (c0 ? "" : " hidden") + ">" + renderCommentMd(c0) + "</p>";
         }
         return (label === "" ? "" : '<p class="gallery-label">' + esc(label || "中の画像") + "</p>") +
+          (multi ? '<p class="gallery-swipe-hint">ボタンをタップで切り替えられます</p>' : "") +
           galleryStripHTML(item, attr) +
           '<div class="' + mainClass + '" data-gallery-main data-count="' + imgs.length + '"><img class="hero-main-img" src="' + esc(imgs[0]) + '" alt="" draggable="false" /></div>' +
           commentHTML +
-          (multi ? '<p class="gallery-counter" data-gallery-counter>1 / ' + imgs.length + '</p><p class="gallery-swipe-hint">ボタンをタップで切り替えられます</p>' : "");
+          (multi ? '<p class="gallery-counter" data-gallery-counter>1 / ' + imgs.length + '</p>' : "");
       }
       function wireGallery(container, attr, mainSelector, comments, pages) {
         /* pages mode (galleries): pages is the mixed image/text page
