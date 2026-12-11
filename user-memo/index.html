@@ -189,7 +189,21 @@
       .gallery-comment blockquote p { margin: 0 0 0.5em; }
       .gallery-comment blockquote p:last-child { margin-bottom: 0; }
       .hero-gallery, .reader-gallery { touch-action: pan-y; cursor: grab; }
-      [data-gallery-main] > img, [data-gallery-main] > .gallery-text-view { touch-action: pan-y; }
+      /* Vertical drags anywhere on the main display or on the image
+         comment under it must scroll the page / reader sheet natively;
+         only horizontal drags are left for the swipe handler. The
+         comment and text pages render Markdown into child elements
+         (blockquote, p, strong, …), so the finger lands on one of
+         those children, not on the box itself — and some WebViews read
+         touch-action from the touched element instead of intersecting
+         its ancestors. pan-y therefore goes on every descendant too,
+         not just the containers: without it a drag starting on the
+         comment (whose quote rendering gained blockquote/p children)
+         could be claimed by gesture arbitration and the page would
+         not scroll from the comment area at all, while the margins
+         beside it scrolled fine. */
+      [data-gallery-main], [data-gallery-main] *,
+      .gallery-comment, .gallery-comment * { touch-action: pan-y; }
       [data-gallery-main] > img { -webkit-user-drag: none; -webkit-touch-callout: none; user-select: none; }
       .folder-head-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-top: 2px; }
       .folder-body { display: flex; flex-direction: column; gap: 6px; flex: 1; }

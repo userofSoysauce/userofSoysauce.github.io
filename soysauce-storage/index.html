@@ -190,9 +190,16 @@
          the comment under it, not on the wrap, and some WebViews read
          touch-action from the touched element itself instead of
          intersecting ancestors, so every part of the main display
-         area carries none too; the image is also kept out of native
+         area carries none too — including DESCENDANTS: the comment
+         and text pages render Markdown into child elements (p,
+         blockquote, strong, …), so the finger lands on one of those,
+         and without none on the child itself the WebView arbitrates
+         the drag into its own scroll, cancels the event stream, and
+         the manual vertical scroll never runs (the comment area
+         alone stopped scrolling when its rendering gained p /
+         blockquote children). The image is also kept out of native
          drag / long-press handling that would steal the gesture. */
-      [data-gallery-main], [data-gallery-main] > img, [data-gallery-main] > .gallery-text-view, .gallery-comment { touch-action: none; }
+      [data-gallery-main], [data-gallery-main] *, .gallery-comment, .gallery-comment * { touch-action: none; }
       [data-gallery-main] > img { -webkit-user-drag: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
       .folder-head-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-top: 2px; }
       .folder-body { display: flex; flex-direction: column; gap: 6px; flex: 1; }
