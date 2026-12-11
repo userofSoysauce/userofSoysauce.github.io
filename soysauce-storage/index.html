@@ -328,12 +328,12 @@
         text-align: center;
       }
       .btn.admin-entry {
-        background: transparent; border-color: var(--line); color: var(--ink-2);
-        font-weight: 500; padding: 6px 18px; min-width: 3.5rem; justify-content: center;
+        background: transparent; border: none; color: var(--ink-3);
+        font-weight: 500; padding: 6px 10px; justify-content: center;
+        letter-spacing: 0.02em;
       }
-      .btn.admin-entry:hover { color: var(--ink); border-color: var(--line-strong); }
-      .btn.admin-entry.admin-active { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); font-weight: 700; }
-      .admin-star { font-size: 1.3rem; line-height: 1; color: var(--gold); }
+      .btn.admin-entry:hover { color: var(--ink-2); }
+      .btn.admin-entry.admin-active { background: transparent; border: none; color: var(--ink-2); font-weight: 700; }
 
       /* ---------- modal ---------- */
       .overlay {
@@ -802,9 +802,7 @@
         <button class="btn small protect-toggle admin-only" id="btn-dates" type="button" title="フォルダ・ファイルの更新日の表示を切り替えます">更新日<span class="pstate" id="dates-state">オン</span></button>
         <button class="btn small export-btn admin-only" id="btn-site-edit-footer" type="button" title="サイトの見出しと説明文を編集します">見出し・説明文</button>
         <button class="btn small export-btn admin-only" id="btn-export" type="button" title="前回サイトに組み込んだ内容からの変更分（または全部）をパート分けで書き出します">データを書き出す</button>
-        <button class="btn admin-entry" id="btn-admin" aria-label="管理者ログイン">
-          <span class="admin-star" id="btn-admin-star" aria-hidden="true">☆</span>
-        </button>
+        <button class="btn admin-entry" id="btn-admin" aria-label="管理者ログイン">SoySauce.Storage</button>
       </footer>
     </div>
 
@@ -2978,13 +2976,11 @@
         document.body.classList.toggle("is-admin", isAdmin);
         applyProtection();
         var btn = $("#btn-admin");
-        var star = $("#btn-admin-star");
         if (btn) {
           btn.classList.toggle("admin-active", isAdmin);
           btn.setAttribute("aria-label", isAdmin ? "編集モードを終了する" : "管理者ログイン");
           if (isAdmin) btn.setAttribute("title", "編集モードを終了する");
           else btn.removeAttribute("title");
-          if (star) star.textContent = isAdmin ? "★" : "☆";
         }
       }
       function setAdmin(on) {
