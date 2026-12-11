@@ -173,6 +173,12 @@
         max-width: 44em;
       }
       body.is-admin .gallery-comment { cursor: text; }
+      /* comments render Markdown (inline, plus blockquotes) through
+         the .md-body styles, but keep the pre-wrap they always had so
+         typed spacing and indentation survive; a quote ending the
+         comment needs no bottom margin inside the comment box */
+      .gallery-comment.md-body { white-space: pre-wrap; }
+      .gallery-comment .md-quote:last-child { margin-bottom: 0; }
       .hero-gallery, .reader-gallery { touch-action: none; cursor: grab; }
       /* the gesture is completed by the page itself (see wireGallery):
          touch-action: none stops the browser / in-app WebView from
@@ -2017,7 +2023,7 @@
           }
           mainInner += '<div class="gallery-text-view md-body" data-gallery-text' + (firstP.type === "text" ? "" : " hidden") + ">" + (firstP.type === "text" ? renderMarkdown(firstP.text || "") : "") + "</div>";
           var pc0 = firstP.type === "image" ? (firstP.comment || "") : "";
-          var pCommentHTML = '<p class="gallery-comment" data-gallery-comment' + (pc0 ? "" : " hidden") + ">" + renderCommentMd(pc0) + "</p>";
+          var pCommentHTML = '<div class="gallery-comment md-body" data-gallery-comment' + (pc0 ? "" : " hidden") + ">" + renderCommentMd(pc0) + "</div>";
           var stripHTML = "";
           if (multiP) {
             stripHTML = '<div class="gallery-strip">' + pages.map(function (pg, i) {
@@ -2050,7 +2056,7 @@
         var commentHTML = "";
         if (isGallery(item)) {
           var c0 = galleryCommentsOf(item)[0] || "";
-          commentHTML = '<p class="gallery-comment" data-gallery-comment' + (c0 ? "" : " hidden") + ">" + renderCommentMd(c0) + "</p>";
+          commentHTML = '<div class="gallery-comment md-body" data-gallery-comment' + (c0 ? "" : " hidden") + ">" + renderCommentMd(c0) + "</div>";
         }
         return (label === "" ? "" : '<p class="gallery-label">' + esc(label || "中の画像") + "</p>") +
           (multi ? '<p class="gallery-swipe-hint">ボタンをタップで切り替えられます</p>' : "") +
@@ -2814,12 +2820,38 @@
       /* an image page's caption comment, rendered for display: the
          same INLINE Markdown as text pages (bold, italic,
          strikethrough, links, code — tilde normalisation included),
-         but no block formatting; line breaks are kept as breaks.
-         The raw text is escaped first, exactly as renderMarkdown
-         does, so typed markup can never become live HTML. */
+         plus blockquotes: consecutive lines starting with "> " group
+         into one quote, exactly as renderMarkdown treats them on a
+         text page. The other block formatting (headings, lists, …)
+         stays off, and line breaks are kept as breaks. The raw text
+         is escaped first, exactly as renderMarkdown does, so typed
+         markup can never become live HTML; after escaping, the quote
+         marker is "&gt;". Blank lines next to a quote are dropped —
+         the quote's own margin already makes that gap. The comment
+         container is a div.md-body (not a p), so the blockquote and
+         paragraph elements emitted here nest validly. */
       function renderCommentMd(text) {
         var cleaned = String(text == null ? "" : text).replace(/[\u0001\uFEFF\u200B]/g, "");
-        return esc(cleaned).replace(/\r\n?/g, "\n").split("\n").map(mdInline).join("<br />");
+        var lines = esc(cleaned).replace(/\r\n?/g, "\n").split("\n");
+        var out = [];
+        var i = 0;
+        var afterQuote = false;
+        while (i < lines.length) {
+          if (/^\s*&gt;\s?/.test(lines[i])) {
+            var q = [];
+            while (i < lines.length && /^\s*&gt;\s?/.test(lines[i])) { q.push(lines[i].replace(/^\s*&gt;\s?/, "")); i++; }
+            out.push('<blockquote class="md-quote"><p>' + q.map(mdInline).join("<br />") + "</p></blockquote>");
+            afterQuote = true;
+          } else {
+            var para = [];
+            while (i < lines.length && !/^\s*&gt;\s?/.test(lines[i])) { para.push(lines[i]); i++; }
+            if (afterQuote) { while (para.length && /^\s*$/.test(para[0])) para.shift(); }
+            if (i < lines.length) { while (para.length && /^\s*$/.test(para[para.length - 1])) para.pop(); }
+            if (para.length) out.push("<p>" + para.map(mdInline).join("<br />") + "</p>");
+            afterQuote = false;
+          }
+        }
+        return out.join("");
       }
       /* plain-text view of Markdown source, for list-card excerpts:
          the markers come off so cards never show ### or ** literally */

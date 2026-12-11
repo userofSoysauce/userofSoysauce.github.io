@@ -177,6 +177,17 @@
         max-width: 44em;
       }
       body.is-admin .gallery-comment { cursor: text; }
+      /* blockquote (> ...) inside an image comment: same look as
+         .md-body blockquote, since the comment box is not .md-body */
+      .gallery-comment blockquote {
+        margin: 0.6em 0; padding: 6px 14px; color: var(--ink-2);
+        border-left: 3px solid var(--line-strong); background: var(--surface);
+        border-radius: 0 6px 6px 0; white-space: normal;
+      }
+      .gallery-comment blockquote:first-child { margin-top: 0; }
+      .gallery-comment blockquote:last-child { margin-bottom: 0; }
+      .gallery-comment blockquote p { margin: 0 0 0.5em; }
+      .gallery-comment blockquote p:last-child { margin-bottom: 0; }
       .hero-gallery, .reader-gallery { touch-action: pan-y; cursor: grab; }
       [data-gallery-main] > img, [data-gallery-main] > .gallery-text-view { touch-action: pan-y; }
       [data-gallery-main] > img { -webkit-user-drag: none; -webkit-touch-callout: none; user-select: none; }
@@ -2085,7 +2096,7 @@
           }
           mainInner += '<div class="gallery-text-view md-body" data-gallery-text' + (firstP.type === "text" ? "" : " hidden") + ">" + (firstP.type === "text" ? renderMarkdown(firstP.text || "") : "") + "</div>";
           var pc0 = firstP.type === "image" ? (firstP.comment || "") : "";
-          var pCommentHTML = '<p class="gallery-comment" data-gallery-comment' + (pc0 ? "" : " hidden") + ">" + renderCommentMd(pc0) + "</p>";
+          var pCommentHTML = '<div class="gallery-comment" data-gallery-comment' + (pc0 ? "" : " hidden") + ">" + renderCommentMd(pc0) + "</div>";
           var stripHTML = "";
           if (multiP) {
             stripHTML = '<div class="gallery-strip' + (mainClass === "reader-gallery" ? " strip-reader" : " strip-above") + '">' + pages.map(function (pg, i) {
@@ -2117,7 +2128,7 @@
         var commentHTML = "";
         if (isGallery(item)) {
           var c0 = galleryCommentsOf(item)[0] || "";
-          commentHTML = '<p class="gallery-comment" data-gallery-comment' + (c0 ? "" : " hidden") + ">" + renderCommentMd(c0) + "</p>";
+          commentHTML = '<div class="gallery-comment" data-gallery-comment' + (c0 ? "" : " hidden") + ">" + renderCommentMd(c0) + "</div>";
         }
         return (label === "" ? "" : '<p class="gallery-label">' + esc(label || "中の画像") + "</p>") +
           galleryStripHTML(item, attr, mainClass === "reader-gallery" ? " strip-reader" : " strip-above") +
@@ -2979,12 +2990,52 @@
       /* an image page's caption comment, rendered for display: the
          same INLINE Markdown as text pages (bold, italic,
          strikethrough, links, code — tilde normalisation included),
-         but no block formatting; line breaks are kept as breaks.
-         mdInline() escapes the raw text first, exactly as it does
-         for renderMarkdown, so typed markup can never become
-         live HTML. */
+         plus blockquotes: consecutive lines starting with > (or the
+         full-width ＞, with or without a following space, exactly as
+         in renderMarkdown) become one <blockquote>, with a blank
+         quoted line splitting it into paragraphs. Other block
+         formatting (headings, lists, …) still does not apply here,
+         and plain lines keep their line breaks as breaks, so
+         comments written before this keep their look. mdInline()
+         escapes the raw text first, exactly as it does for
+         renderMarkdown, so typed markup can never become live HTML. */
       function renderCommentMd(text) {
-        return String(text == null ? "" : text).replace(/\r\n?/g, "\n").split("\n").map(mdInline).join("<br />");
+        var lines = String(text == null ? "" : text).replace(/\r\n?/g, "\n").split("\n");
+        var out = [];
+        var run = [];
+        var quote = null;
+        function flushRun() {
+          if (!run.length) return;
+          out.push(run.map(mdInline).join("<br />"));
+          run = [];
+        }
+        function flushQuote() {
+          if (!quote) return;
+          var groups = [[]];
+          quote.forEach(function (q) {
+            if (q.trim() === "") groups.push([]);
+            else groups[groups.length - 1].push(q);
+          });
+          var inner = groups.filter(function (g) { return g.length; }).map(function (g) {
+            return "<p>" + g.map(mdInline).join("<br />") + "</p>";
+          }).join("");
+          if (inner) out.push("<blockquote>" + inner + "</blockquote>");
+          quote = null;
+        }
+        lines.forEach(function (line) {
+          var qm = line.match(/^\s*[>＞]\s?(.*)$/);
+          if (qm) {
+            flushRun();
+            if (!quote) quote = [];
+            quote.push(qm[1]);
+          } else {
+            flushQuote();
+            run.push(line);
+          }
+        });
+        flushRun();
+        flushQuote();
+        return out.join("");
       }
       /* plain-text version of a Markdown body for list-card excerpts:
          the markers come off, so cards never show ###, ** and friends */
