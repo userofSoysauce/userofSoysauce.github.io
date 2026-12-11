@@ -179,27 +179,27 @@
          comment needs no bottom margin inside the comment box */
       .gallery-comment.md-body { white-space: pre-wrap; }
       .gallery-comment .md-quote:last-child { margin-bottom: 0; }
-      .hero-gallery, .reader-gallery { touch-action: none; cursor: grab; }
-      /* the gesture is completed by the page itself (see wireGallery):
-         touch-action: none stops the browser / in-app WebView from
-         arbitrating the drag into a scroll and cancelling the event
-         stream — the takeover that silently killed swipes in the Muse
-         app's built-in browser even for a 232px drag. The page
-         re-creates vertical scrolling by hand for vertical drags.
-         The finger actually lands on the main image / text page or on
-         the comment under it, not on the wrap, and some WebViews read
-         touch-action from the touched element itself instead of
-         intersecting ancestors, so every part of the main display
-         area carries none too — including DESCENDANTS: the comment
-         and text pages render Markdown into child elements (p,
-         blockquote, strong, …), so the finger lands on one of those,
-         and without none on the child itself the WebView arbitrates
-         the drag into its own scroll, cancels the event stream, and
-         the manual vertical scroll never runs (the comment area
-         alone stopped scrolling when its rendering gained p /
-         blockquote children). The image is also kept out of native
-         drag / long-press handling that would steal the gesture. */
-      [data-gallery-main], [data-gallery-main] *, .gallery-comment, .gallery-comment * { touch-action: none; }
+      .hero-gallery, .reader-gallery { touch-action: pan-y pinch-zoom; cursor: grab; }
+      /* vertical scrolling over the main display and the comment
+         under it is the browser's own (see wireGallery): pan-y hands
+         vertical drags to native scrolling — with its momentum and
+         scroll chaining — while horizontal drags are still delivered
+         to the page as pointer/touch moves, so the swipe can turn
+         exactly one page. pinch-zoom keeps two-finger zoom working
+         from the image. Do NOT go back to touch-action: none plus
+         hand-rolled window.scrollBy: on a real Android Chrome that
+         left the image and the comment unscrollable vertically
+         (only the margins beside them scrolled), because the manual
+         scroll never reproduced the native gesture. The finger lands
+         on the main image / text page or on the comment, and the
+         comment and text pages render Markdown into child elements
+         (p, blockquote, strong, …), so every descendant carries
+         pan-y too, in case a WebView reads touch-action from the
+         touched element itself instead of intersecting ancestors.
+         This also covers single-page galleries, which wire no swipe
+         handlers at all. The image is kept out of native drag /
+         long-press handling that would steal the gesture. */
+      [data-gallery-main], [data-gallery-main] *, .gallery-comment, .gallery-comment * { touch-action: pan-y pinch-zoom; }
       [data-gallery-main] > img { -webkit-user-drag: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
       .folder-head-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-top: 2px; }
       .folder-body { display: flex; flex-direction: column; gap: 6px; flex: 1; }
@@ -2131,38 +2131,34 @@
            each shown at its original aspect ratio (height:auto in CSS).
            One gesture must move exactly one page, however fast or long
            it is.
-           The gesture is completed entirely by the page; nothing is
-           left to the browser's gesture arbitration. The main display
-           area carries touch-action: none (see the CSS), so the
-           browser never turns the drag into a scroll and never cancels
-           the event stream — in the Muse app's built-in browser (how
-           the public link opens from X) that takeover ended even a
-           232px horizontal drag in "cancel", and no loosening of the
-           release-time judgment could save it, because the page had
-           already lost the gesture. With arbitration off, one shared
+           Vertical scrolling is NOT re-created by hand: the main
+           display area and the comment carry touch-action: pan-y (see
+           the CSS), so the browser owns vertical drags natively —
+           momentum, scroll chaining and all — and simply cancels the
+           pointer/touch stream when a vertical scroll takes over.
+           Horizontal drags are not a native pan under pan-y, so they
+           keep arriving here as pointer/touch moves. One shared
            tracker (fed by both the pointer and touch paths) decides
            the drag's direction once travel passes 10px:
-             - horizontal-dominant: the moment |dx| reaches 44px,
-               exactly one page turns and the gesture is spent; the
-               rest of that drag is claimed but ignored, so one swipe
-               is always one page. As a safety net, a release/cancel
-               that arrives with |dx| of at least 60px and no page
+             - horizontal-dominant: only now is the touchmove
+               preventDefaulted (never before the direction is known,
+               or the native vertical scroll would be stopped), and
+               the moment |dx| reaches 44px exactly one page turns
+               and the gesture is spent; the rest of that drag is
+               claimed but ignored, so one swipe is always one page.
+               As a safety net, a release/cancel that arrives with
+               |dx| of at least 60px, horizontal-dominant, and no page
                turned yet still turns one page.
-             - vertical-dominant: the page scrolls itself — every
-               move scrolls the window by the finger's vertical travel
-               since the previous move, so vertical scrolling feels
-               exactly as it did when the browser owned it. A
-               vertical-mode drag never turns a page, however far it
-               drifts sideways.
+             - vertical-dominant: the page does nothing at all — no
+               preventDefault, no manual scrollBy — and lets the
+               browser scroll. A vertical-mode drag never turns a
+               page, however far it drifts sideways.
            A tap with no travel is never claimed and never
            preventDefaulted, so it still lands as a click (image tap
-           to fullscreen etc.); a click trailing a real drag is
-           swallowed once, matching the old behaviour where claimed
-           drags and native scrolls produced no click. The steppedAt
-           timestamp keeps the pointer and touch paths from stepping
-           the same gesture twice, and because both paths report the
-           same finger positions, the position-based scroll increments
-           add up to each movement exactly once. */
+           to fullscreen etc.); a click trailing a claimed horizontal
+           drag is swallowed once. The steppedAt timestamp keeps the
+           pointer and touch paths from stepping the same gesture
+           twice. */
         var steppedAt = 0;
         var gSX = null, gSY = null, gLX = null, gLY = null, gSpent = false, gMode = null, gTouch = false, gMaxD = 0, gSuppressClickUntil = 0;
         function gStart(x, y, isTouch) {
@@ -2172,24 +2168,20 @@
         function gMove(x, y, ev) {
           if (gSX == null) return;
           var dx = x - gSX, dy = y - gSY;
-          var stepY = y - gLY;
           gLX = x; gLY = y;
           var adx = Math.abs(dx), ady = Math.abs(dy);
           if (adx > gMaxD) gMaxD = adx;
           if (ady > gMaxD) gMaxD = ady;
           if (!gMode && (adx > 10 || ady > 10)) gMode = adx > ady ? "h" : "v";
-          if (gMode && ev && ev.cancelable) ev.preventDefault();
           if (gSpent) return;
-          if (gMode === "v") {
-            /* touch-action: none took native scrolling away with the
-               arbitration, so the page follows the finger itself:
-               each move scrolls the window by the vertical travel
-               since the previous move. Mouse drags keep the old
-               behaviour (no scroll) — only touch drags scroll. */
-            if (gTouch && stepY !== 0) window.scrollBy(0, -stepY);
-            return;
-          }
-          if (gMode === "h" && adx >= 44) {
+          /* vertical: native scrolling (touch-action: pan-y) owns the
+             gesture; claiming or preventDefaulting anything here
+             would stop the page from scrolling over the image and
+             the comment. The browser cancels this event stream once
+             its scroll takes over. */
+          if (gMode !== "h") return;
+          if (ev && ev.cancelable) ev.preventDefault();
+          if (adx >= 44) {
             show(current + (dx < 0 ? 1 : -1));
             gSpent = true;
             steppedAt = Date.now();
@@ -2201,12 +2193,14 @@
           var dx = (x == null ? gLX : x) - gSX, dy = (y == null ? gLY : y) - gSY;
           var moved = Math.max(Math.abs(dx), Math.abs(dy), gMaxD);
           gClear();
-          /* a real drag must not end in a click: with touch-action:
-             none the browser no longer suppresses the click after a
-             scroll or a claimed drag, so the page does it itself. */
-          if (moved > 10) gSuppressClickUntil = Date.now() + 600;
+          /* a claimed horizontal drag must not end in a click, so
+             the page swallows the trailing one itself. A vertical
+             drag needs no such help — the browser suppresses the
+             click after its own native scroll — and suppressing here
+             could eat a genuine tap made right after scrolling. */
+          if (mode === "h" && moved > 10) gSuppressClickUntil = Date.now() + 600;
           if (spent || Date.now() - steppedAt < 500) return;
-          if (mode !== "v" && Math.abs(dx) >= 60) { show(current + (dx < 0 ? 1 : -1)); steppedAt = Date.now(); }
+          if (mode !== "v" && Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy)) { show(current + (dx < 0 ? 1 : -1)); steppedAt = Date.now(); }
         }
         function gClickCapture(e) {
           if (Date.now() < gSuppressClickUntil) {
@@ -2217,8 +2211,9 @@
         }
         /* the same handlers serve the main display and the comment
            directly under it: both belong to the swipe area and both
-           carry touch-action: none, so a drag starting on the comment
-           pages / scrolls exactly like one starting on the image. */
+           carry touch-action: pan-y, so a drag starting on the
+           comment pages / scrolls exactly like one starting on the
+           image. */
         function attachSwipe(el) {
           if (!el) return;
           el.addEventListener("pointerdown", function (e) {
@@ -2233,9 +2228,12 @@
             gMove(e.clientX, e.clientY, null);
           });
           el.addEventListener("pointerup", function (e) { gFinish(e.clientX, e.clientY, false); });
-          /* with touch-action: none a cancellation should no longer
-             occur; if one still arrives it is judged like a release,
-             from the position the cancel event itself reports. */
+          /* a cancellation is expected now: it is how the browser
+             announces that native vertical scrolling (pan-y) has
+             taken the gesture over. It is judged like a release,
+             from the position the cancel event itself reports, and
+             the horizontal-dominance checks in gFinish keep a
+             scroll takeover from ever turning a page. */
           el.addEventListener("pointercancel", function (e) { gFinish(e.clientX, e.clientY, true); });
           el.addEventListener("touchstart", function (e) {
             if (e.touches && e.touches.length === 1) gStart(e.touches[0].clientX, e.touches[0].clientY, true);
