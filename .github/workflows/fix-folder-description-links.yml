@@ -53,3 +53,5 @@ jobs:
           git add soysauce-storage/index.html
           git commit -m "Enable Markdown links in folder descriptions"
           git push origin main
+
+# Trigger deployment patch run.
