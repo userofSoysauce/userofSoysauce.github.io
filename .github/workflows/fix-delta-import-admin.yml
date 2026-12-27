@@ -1,0 +1,35 @@
+name: Fix SoySauce delta import admin check
+on:
+  push:
+    paths:
+      - ".github/workflows/fix-delta-import-admin.yml"
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Fix handler and remove one-shot workflow
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("soysauce-storage/index.html")
+          s = p.read_text(encoding="utf-8")
+          old = '        if (!requireAdmin()) return;\n        $("#delta-import-file").click();'
+          new = '        if (!isAdmin) { openAdminLogin(); return; }\n        $("#delta-import-file").click();'
+          if old not in s:
+              raise SystemExit("expected handler not found; no changes made")
+          s = s.replace(old, new, 1)
+          p.write_text(s, encoding="utf-8")
+          print("Fixed delta import admin guard")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add soysauce-storage/index.html
+          git rm .github/workflows/fix-delta-import-admin.yml
+          git commit -m "Fix delta import admin guard"
+          git push
