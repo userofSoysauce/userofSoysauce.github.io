@@ -1,0 +1,55 @@
+name: Fix Markdown links in folder descriptions
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/fix-folder-description-links.yml'
+permissions:
+  contents: write
+jobs:
+  fix-folder-description-links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Patch folder description rendering
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("soysauce-storage/index.html")
+          html = p.read_text(encoding="utf-8")
+          edits = [
+              (
+                  """(f.desc ? '<span class="folder-desc">' + esc(f.desc) + "</span>" : "")""",
+                  """(f.desc ? '<span class="folder-desc">' + mdInline(esc(f.desc)) + "</span>" : "")"""
+              ),
+              (
+                  """(f.desc ? '<p class="desc">' + esc(f.desc) + "</p>" : "")""",
+                  """(f.desc ? '<p class="desc">' + mdInline(esc(f.desc)) + "</p>" : "")"""
+              ),
+              (
+                  """.md-body a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }""",
+                  """.md-body a, .desc a, .folder-desc a { color: #06c; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }"""
+              )
+          ]
+          for old, new in edits:
+              count = html.count(old)
+              if count != 1:
+                  raise SystemExit(f"Expected exactly one match, found {count}: {old[:90]}")
+              html = html.replace(old, new, 1)
+          p.write_text(html, encoding="utf-8")
+          print("Folder description Markdown links enabled in cards and folder detail.")
+          PY
+      - name: Commit patched site
+        run: |
+          if git diff --quiet; then
+            echo "No changes needed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add soysauce-storage/index.html
+          git commit -m "Enable Markdown links in folder descriptions"
+          git push origin main
