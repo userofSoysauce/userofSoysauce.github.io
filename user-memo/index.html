@@ -1055,7 +1055,7 @@
       </div>
     </div>
 
-    <!-- ===== move file modal (admin only) ===== -->
+    <!-- ===== move modal: file/gallery or folder destination picker (admin only) ===== -->
     <div class="overlay" id="modal-move" role="dialog" aria-modal="true" aria-labelledby="move-title">
       <div class="sheet" style="max-width:520px;">
         <div class="sheet-head">
@@ -2689,6 +2689,7 @@
       var editingGalleryId = null;
       var readingFileId = null;
       var movingFileId = null; /* file currently being moved to another folder */
+      var movingFolderId = null; /* folder currently being moved into another folder (or to the top level) */
       var pendingImages = { folder: [], file: [], gallery: [] }; /* working copy of the images array while a form is open */
       var pendingIcon = { folder: null, file: null, gallery: null }; /* working copy of the 1:1 icon (separate from gallery) while a form is open */
       var pendingIconColor = { folder: null, file: null, gallery: null }; /* working copy of the icon color while a form is open; set only when the icon is a color (then pendingIcon is null) */
@@ -3508,6 +3509,7 @@
         var x = fileById(fileId);
         if (!x) return;
         movingFileId = fileId;
+        movingFolderId = null;
         $("#move-title").textContent = isGallery(x) ? "ギャラリーを移動" : "ファイルを移動";
         var curPath = folderPath(x.folderId).map(function (p) { return p.name; }).join(" / ");
         $("#move-desc").innerHTML = "「<b>" + esc(x.title) + "</b>」の移動先のフォルダを選んでください。移動先では一番最後に並びます。<br />現在のフォルダ：" + esc(curPath || "（不明）");
@@ -3549,10 +3551,106 @@
         else renderFolders($("#search-input").value);
         renderStats();
       }
+      /* ---- move a folder into another folder (admin only) ----
+         Only the folder's parentId (and its slot in state.folders)
+         changes: its pages, files, subfolders and their order ride
+         along untouched, because children point at the folder by id.
+         The folder lands at the end of its new sibling group, like a
+         moved file; the ↑↓ buttons and the ≡ drag handle can
+         reposition it from there. A folder can never move into itself
+         or one of its own descendants (that would cut the whole
+         subtree off from the top level), so those destinations are
+         listed disabled, and moveFolderInto() re-checks before
+         changing anything. Moving back to the top level simply drops
+         parentId, the same shape top-level folders have always had.
+         Because the saved state itself changes, search, breadcrumbs
+         and the delta export (changed folder + new folder order) all
+         reflect the new home automatically. The destination picker
+         reuses the file-move modal above. */
+      function folderMoveBtnHTML(f) {
+        return '<button type="button" class="move-btn" data-move-folder="' + f.id + '" aria-label="フォルダ「' + esc(f.name) + '」を別のフォルダへ移動">' + ICON_MOVE + "移動</button>";
+      }
+      function wireFolderMoveButtons(scope) {
+        if (!scope) return;
+        scope.querySelectorAll("[data-move-folder]").forEach(function (b) {
+          b.addEventListener("click", function (e) {
+            e.stopPropagation();
+            openFolderMoveModal(b.getAttribute("data-move-folder"));
+          });
+        });
+      }
+      function openFolderMoveModal(folderId) {
+        if (!requireAdmin()) return;
+        var f = folderById(folderId);
+        if (!f) return;
+        movingFolderId = folderId;
+        movingFileId = null;
+        var curParentId = folderParentId(f);
+        var curParent = curParentId ? folderById(curParentId) : null;
+        var blocked = descendantFolderIds(f.id); /* itself plus every descendant */
+        $("#move-title").textContent = "フォルダを移動";
+        $("#move-desc").innerHTML = "「<b>" + esc(f.name) + "</b>」の移動先を選んでください。中身（ページ・ファイル・子フォルダ）はそのまま一緒に移動し、移動先では一番最後に並びます。<br />現在の場所：" +
+          esc(curParent ? folderPath(curParent.id).map(function (p) { return p.name; }).join(" / ") + " の中" : "トップレベル（フォルダ一覧）");
+        var topIsCur = !curParentId;
+        var html = '<button type="button" class="move-dest" data-move-folder-dest=""' + (topIsCur ? " disabled" : "") + ">" +
+          '<span class="move-dest-name">トップレベル（フォルダ一覧）' + (topIsCur ? '<span class="move-here">現在の場所</span>' : "") + "</span>" +
+          '<span class="move-dest-path">どのフォルダの中でもない一番上の階層 ・ フォルダ' + topFolders().length + "件</span>" +
+        "</button>";
+        html += folderTreeList().map(function (entry) {
+          var d = entry.folder;
+          var isSelf = d.id === f.id;
+          var isDesc = !isSelf && !!blocked[d.id];
+          var isCur = d.id === curParentId;
+          var badge = isSelf ? '<span class="move-here">このフォルダ自身</span>'
+            : isDesc ? '<span class="move-here">このフォルダの中</span>'
+            : isCur ? '<span class="move-here">現在の親フォルダ</span>' : "";
+          var pathStr = folderPath(d.id).map(function (p) { return p.name; }).join(" / ");
+          var indent = 14 + entry.depth * 22;
+          return '<button type="button" class="move-dest" data-move-folder-dest="' + d.id + '" style="padding-left:' + indent + 'px"' + ((isSelf || isDesc || isCur) ? " disabled" : "") + ">" +
+            '<span class="move-dest-name">' + esc(d.name) + badge + "</span>" +
+            '<span class="move-dest-path">' + esc(pathStr) + " ・ 子フォルダ" + childFolders(d.id).length + "件</span>" +
+          "</button>";
+        }).join("");
+        $("#move-list").innerHTML = html;
+        $("#move-list").querySelectorAll("[data-move-folder-dest]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            moveFolderInto(movingFolderId, b.getAttribute("data-move-folder-dest") || null);
+          });
+        });
+        openModal("#modal-move");
+      }
+      function moveFolderInto(folderId, destId) {
+        if (!isAdmin) return;
+        var f = folderById(folderId);
+        if (!f) return;
+        var dest = destId ? folderById(destId) : null;
+        if (destId && !dest) return;
+        if (folderParentId(f) === (dest ? dest.id : null)) return;
+        /* never into itself or its own subtree */
+        if (dest && descendantFolderIds(f.id)[dest.id]) return;
+        var idx = state.folders.indexOf(f);
+        if (idx >= 0) state.folders.splice(idx, 1);
+        if (dest) f.parentId = dest.id; else delete f.parentId;
+        /* land at the end of the new sibling group, mirroring how a
+           moved file lands at the end of its new folder's list */
+        var lastIdx = -1;
+        state.folders.forEach(function (x, i) { if (folderParentId(x) === (dest ? dest.id : null)) lastIdx = i; });
+        if (lastIdx >= 0) state.folders.splice(lastIdx + 1, 0, f);
+        else state.folders.push(f);
+        saveState();
+        movingFolderId = null;
+        closeModal($("#modal-move"));
+        toast(dest ? "「" + f.name + "」を「" + dest.name + "」の中へ移動しました" : "「" + f.name + "」をトップレベルへ移動しました");
+        if (!$("#view-folder").hidden && currentFolderId) renderFolderDetail();
+        else renderFolders($("#search-input").value);
+        renderStats();
+      }
       /* one folder card, shared by the home grid (top-level folders) and
          the subfolder grid inside a folder. sibIdx/sibTotal give the
-         folder's position among its siblings, for the reorder buttons. */
-      function folderCardHTML(f, sibIdx, sibTotal, canReorder) {
+         folder's position among its siblings, for the reorder buttons.
+         canMove keeps the 「移動」 button available even where reorder
+         is off (home search results), like file rows do. */
+      function folderCardHTML(f, sibIdx, sibTotal, canReorder, canMove) {
         var fs = filesOf(f.id);
         var galN = fs.filter(isGallery).length;
         var locks = fs.filter(isLocked).length;
@@ -3611,10 +3709,15 @@
               "</span>" +
             "</span>" +
           cardClose +
-          (canReorder
-            ? '<div class="reorder-bar admin-only"><span class="drag-hint">≡ ドラッグで並べ替え</span>' +
-                '<button type="button" class="reorder-btn" data-folder-move="-1" data-fid="' + f.id + '" aria-label="フォルダ「' + esc(f.name) + '」を前へ移動"' + (sibIdx <= 0 ? " disabled" : "") + ">↑</button>" +
-                '<button type="button" class="reorder-btn" data-folder-move="1" data-fid="' + f.id + '" aria-label="フォルダ「' + esc(f.name) + '」を後へ移動"' + (sibIdx >= sibTotal - 1 ? " disabled" : "") + ">↓</button></div>"
+          ((canReorder || canMove)
+            ? '<div class="reorder-bar admin-only">' +
+                (canReorder
+                  ? '<span class="drag-hint">≡ ドラッグで並べ替え</span>' +
+                    '<button type="button" class="reorder-btn" data-folder-move="-1" data-fid="' + f.id + '" aria-label="フォルダ「' + esc(f.name) + '」を前へ移動"' + (sibIdx <= 0 ? " disabled" : "") + ">↑</button>" +
+                    '<button type="button" class="reorder-btn" data-folder-move="1" data-fid="' + f.id + '" aria-label="フォルダ「' + esc(f.name) + '」を後へ移動"' + (sibIdx >= sibTotal - 1 ? " disabled" : "") + ">↓</button>"
+                  : '<span class="drag-hint"></span>') +
+                (canMove ? folderMoveBtnHTML(f) : "") +
+              "</div>"
             : "") +
           "</div>"
         );
@@ -3647,9 +3750,10 @@
         grid.hidden = !!q && list.length === 0;
         var sibs = topFolders();
         grid.innerHTML = list.map(function (f) {
-          return folderCardHTML(f, sibs.indexOf(f), sibs.length, isAdmin && !q);
+          return folderCardHTML(f, sibs.indexOf(f), sibs.length, isAdmin && !q, isAdmin);
         }).join("");
         if (isAdmin && !q) wireFolderReorder(grid);
+        if (isAdmin) wireFolderMoveButtons(grid);
         if (q && list.length === 0 && fileMatches.length === 0) {
           $("#search-results").innerHTML = '<div class="empty"><p class="big">見つかりませんでした</p><p>「' + esc(filter) + "」に合うファイル・フォルダはありません。</p></div>";
         }
@@ -3740,12 +3844,14 @@
             "</div>" +
             '<div class="hero-actions admin-only">' +
               '<button class="btn small" id="btn-edit-folder">フォルダを編集</button>' +
+              '<button class="btn small" id="btn-move-folder">フォルダを移動</button>' +
               '<button class="btn small danger" id="btn-delete-folder">フォルダを削除</button>' +
             "</div>" +
             (isFolderLocked(f) && !isAdmin ? '<div class="hero-actions"><button class="btn small" id="btn-relock-folder">再度ロックする</button></div>' : "") +
             galleryViewerHTML(f, "data-hero-thumb", "hero-gallery") +
           "</div>";
         $("#btn-edit-folder").addEventListener("click", function () { openFolderForm(f.id); });
+        $("#btn-move-folder").addEventListener("click", function () { openFolderMoveModal(f.id); });
         $("#btn-delete-folder").addEventListener("click", function () { askDeleteFolder(f.id); });
         var relockBtn = $("#btn-relock-folder");
         if (relockBtn) relockBtn.addEventListener("click", function () {
@@ -3781,9 +3887,9 @@
         $("#subfolder-empty").hidden = !(isAdmin && kids.length === 0);
         var subGrid = $("#subfolder-grid");
         subGrid.innerHTML = kids.map(function (k, i) {
-          return folderCardHTML(k, i, kids.length, isAdmin);
+          return folderCardHTML(k, i, kids.length, isAdmin, isAdmin);
         }).join("");
-        if (isAdmin && kids.length) wireFolderReorder(subGrid);
+        if (isAdmin && kids.length) { wireFolderReorder(subGrid); wireFolderMoveButtons(subGrid); }
 
         var fs = filesOf(f.id);
         /* tag filter bar: every tag used in this folder, tap to filter the list */
