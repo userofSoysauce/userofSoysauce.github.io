@@ -589,7 +589,7 @@
       }
       .md-body .md-pre code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.86rem; line-height: 1.65; }
       .md-body .md-hr { border: none; border-top: 1px solid var(--line-strong); margin: 1.3em 0; }
-      .md-body a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+      .md-body a, .desc a, .folder-desc a { color: #06c; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
       .reader-figure { margin: 20px 0; }
       /* body image: shown as-is, without a frame */
       .reader-figure img { width: auto; max-width: 100%; height: auto; display: block; margin: 0 auto; }
@@ -3612,7 +3612,7 @@
             '<span class="folder-body">' +
               (fLocked && !fOpen
                 ? '<span class="folder-desc">合言葉を入力すると中身が見られます。</span>'
-                : (f.desc ? '<span class="folder-desc">' + esc(f.desc) + "</span>" : "")) +
+                : (f.desc ? '<span class="folder-desc">' + mdInline(esc(f.desc)) + "</span>" : "")) +
               (f.tags && f.tags.length ? '<span class="folder-tags">' + tagsHTML(f.tags) + "</span>" : "") +
               '<span class="folder-meta">' +
                 (fOpen ? '<span class="chip">' + ICON_FILE + (fs.length - galN) + "ファイル</span>" : "") +
@@ -3766,7 +3766,7 @@
               '<div class="hero-head-text">' +
                 "<h2>" + esc(f.name) + "</h2>" +
                 (isFolderLocked(f) ? (isAdmin ? '<p style="margin:0 0 6px;"><span class="badge-locked">合言葉でロック中</span></p>' : '<p style="margin:0 0 6px;"><span class="badge-open">ロック解除中</span></p>') : "") +
-                (f.desc ? '<p class="desc">' + esc(f.desc) + "</p>" : "") +
+                (f.desc ? '<p class="desc">' + mdInline(esc(f.desc)) + "</p>" : "") +
                 (f.tags && f.tags.length ? '<div class="folder-tags" style="margin-top:8px">' + tagsHTML(f.tags) + "</div>" : "") +
               "</div>" +
             "</div>" +
