@@ -24,7 +24,12 @@ jobs:
               sys.exit(0)
           html_path = pathlib.Path("soysauce-storage/index.html")
           html = html_path.read_text(encoding="utf-8")
-          delta = json.loads(delta_path.read_text(encoding="utf-8"))
+          manifest = json.loads(delta_path.read_text(encoding="utf-8"))
+          if "parts" in manifest:
+              delta_text = "".join(pathlib.Path(p).read_text(encoding="utf-8") for p in manifest["parts"])
+              delta = json.loads(delta_text)
+          else:
+              delta = manifest
           if delta.get("format") != "soysauce-storage-delta-v1":
               raise SystemExit("Unexpected delta format")
           pattern = re.compile(r'(<script type="application/json" id="ss-embedded-state">)([\\s\\S]*?)(</script>)')
@@ -81,6 +86,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add soysauce-storage/index.html
-          git rm soysauce-storage/restore-delta.json
+          git rm soysauce-storage/restore-delta.json soysauce-storage/restore-delta.part*
           git commit -m "Embed latest SoySauce.Storage delta data"
           git push origin main
