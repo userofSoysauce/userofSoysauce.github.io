@@ -1,0 +1,86 @@
+name: Apply SoySauce embedded delta
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'soysauce-storage/restore-delta.json'
+permissions:
+  contents: write
+jobs:
+  apply-delta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Apply delta to embedded site data
+        run: |
+          python - <<'PY'
+          import json, re, pathlib, sys
+          delta_path = pathlib.Path("soysauce-storage/restore-delta.json")
+          if not delta_path.exists():
+              print("Delta already consumed; nothing to do.")
+              sys.exit(0)
+          html_path = pathlib.Path("soysauce-storage/index.html")
+          html = html_path.read_text(encoding="utf-8")
+          delta = json.loads(delta_path.read_text(encoding="utf-8"))
+          if delta.get("format") != "soysauce-storage-delta-v1":
+              raise SystemExit("Unexpected delta format")
+          pattern = re.compile(r'(<script type="application/json" id="ss-embedded-state">)([\\s\\S]*?)(</script>)')
+          match = pattern.search(html)
+          if not match:
+              raise SystemExit("Embedded state block not found")
+          state = json.loads(match.group(2))
+          base = delta.get("base") or {}
+          if len(state.get("folders", [])) != base.get("folders") or len(state.get("files", [])) != base.get("files"):
+              raise SystemExit("Delta base counts do not match embedded state; refusing to apply")
+          folders = [x for x in state["folders"] if x.get("id") not in set(delta.get("deleteFolderIds") or [])]
+          files = [x for x in state["files"] if x.get("id") not in set(delta.get("deleteFileIds") or []) and x.get("folderId") not in set(delta.get("deleteFolderIds") or [])]
+          def upsert(target, entries):
+              positions = {x.get("id"): i for i, x in enumerate(target)}
+              for entry in entries or []:
+                  key = entry["id"]
+                  if key in positions:
+                      target[positions[key]] = entry
+                  else:
+                      positions[key] = len(target)
+                      target.append(entry)
+          upsert(folders, delta.get("upsertFolders"))
+          upsert(files, delta.get("upsertFiles"))
+          def reorder(items, order):
+              if order is None:
+                  return items
+              by_id = {x["id"]: x for x in items}
+              result, seen = [], set()
+              for key in order:
+                  if key in by_id and key not in seen:
+                      result.append(by_id[key]); seen.add(key)
+              result.extend(x for x in items if x["id"] not in seen)
+              return result
+          updated = {
+              "folders": reorder(folders, delta.get("folderOrder")),
+              "files": reorder(files, delta.get("fileOrder")),
+              "settings": delta.get("settings") if delta.get("settings") is not None else state.get("settings", {})
+          }
+          if len(updated["folders"]) != 9 or len(updated["files"]) != 19:
+              raise SystemExit("Unexpected resulting data counts")
+          if len({x["id"] for x in updated["folders"]}) != len(updated["folders"]) or len({x["id"] for x in updated["files"]}) != len(updated["files"]):
+              raise SystemExit("Duplicate IDs detected")
+          serialized = json.dumps(updated, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+          html = html[:match.start()] + match.group(1) + serialized + match.group(3) + html[match.end():]
+          html_path.write_text(html, encoding="utf-8")
+          print(f"Applied delta: {len(updated['folders'])} folders, {len(updated['files'])} files")
+          PY
+      - name: Commit updated site data
+        run: |
+          if git diff --quiet; then
+            echo "No site changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add soysauce-storage/index.html
+          git rm soysauce-storage/restore-delta.json
+          git commit -m "Embed latest SoySauce.Storage delta data"
+          git push origin main
