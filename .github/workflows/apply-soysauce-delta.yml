@@ -32,7 +32,7 @@ jobs:
               delta = manifest
           if delta.get("format") != "soysauce-storage-delta-v1":
               raise SystemExit("Unexpected delta format")
-          pattern = re.compile(r'(<script type="application/json" id="ss-embedded-state">)([\\s\\S]*?)(</script>)')
+          pattern = re.compile(r'(<script type="application/json" id="ss-embedded-state">)(.*?)(</script>)', re.DOTALL)
           match = pattern.search(html)
           if not match:
               raise SystemExit("Embedded state block not found")
