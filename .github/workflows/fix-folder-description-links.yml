@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
     paths:
-      - '.github/workflows/fix-folder-description-links.yml'
+      - 'soysauce-storage/folder-description-links.trigger'
 permissions:
   contents: write
 jobs:
