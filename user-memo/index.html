@@ -482,6 +482,55 @@
       .page-cover-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
       .page-cover-note { font-size: 0.75rem; color: var(--ink-3); }
 
+      /* profile pages (プロフィール帳): viewer card + editor fields.
+         The thumbnail label uses the accent tint so it reads apart
+         from the gold テキスト label; with an image set, the image
+         alone is the thumbnail, exactly like a text page cover. */
+      .gthumb.profile-thumb { display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); font-size: 0.66rem; font-weight: 700; }
+      .gthumb.profile-thumb.has-image { padding: 0; background: var(--surface); }
+      .gthumb.profile-thumb.has-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .gl-profile-thumb { display: flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 0.8rem; text-align: center; padding: 4px; }
+      .gallery-profile-view { text-align: left; padding: 22px; max-width: 46em; margin: 0 auto; }
+      .profile-card { background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; padding: 22px 22px 16px; box-shadow: var(--shadow); }
+      .profile-head { display: flex; gap: 18px; align-items: flex-start; }
+      .profile-photo { width: 38%; max-width: 210px; flex: none; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface-2); }
+      .profile-photo img { width: 100%; height: auto; display: block; }
+      .profile-head-text { flex: 1; min-width: 0; padding-top: 2px; }
+      .profile-kana { margin: 0; color: var(--ink-3); font-size: 0.82rem; letter-spacing: 0.14em; overflow-wrap: anywhere; }
+      .profile-name { margin: 2px 0 0; font-family: "Shippori Mincho B1", serif; font-size: clamp(1.5rem, 5vw, 2.1rem); font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }
+      .profile-epithet { display: inline-block; margin-top: 10px; padding: 2px 12px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); background: var(--gold-soft); font-size: 0.85rem; font-weight: 700; overflow-wrap: anywhere; }
+      .profile-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 18px; margin: 18px 0 0; }
+      .profile-fact { border-bottom: 1px dotted var(--line-strong); padding: 7px 2px 6px; min-width: 0; }
+      .profile-fact dt, .profile-section dt { font-size: 0.74rem; font-weight: 700; color: var(--ink-3); letter-spacing: 0.08em; }
+      .profile-fact dd { margin: 1px 0 0; font-weight: 700; overflow-wrap: anywhere; white-space: pre-wrap; }
+      .profile-sections { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; margin: 6px 0 0; }
+      .profile-section { border-bottom: 1px dotted var(--line-strong); padding: 9px 2px 8px; min-width: 0; }
+      .profile-section.wide { grid-column: 1 / -1; }
+      .profile-section dd { margin: 2px 0 0; line-height: 1.8; overflow-wrap: anywhere; white-space: pre-wrap; }
+      .profile-section dd.md-body { white-space: normal; }
+      .profile-empty { color: var(--ink-3); text-align: center; margin: 8px 0; }
+      @media (max-width: 560px) {
+        .gallery-profile-view { padding: 14px 12px; }
+        .profile-card { padding: 16px 16px 10px; }
+        .profile-head { gap: 12px; }
+        .profile-photo { width: 42%; }
+        .profile-facts { grid-template-columns: repeat(2, 1fr); }
+        .profile-sections { grid-template-columns: 1fr; }
+      }
+      /* profile page editor fields (inside the folder form) */
+      .profile-edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+      .profile-edit-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+      .profile-edit-field.wide { grid-column: 1 / -1; }
+      .profile-edit-field > span { font-size: 0.76rem; font-weight: 700; color: var(--ink-2); }
+      .profile-edit-grid .profile-edit-field input, .profile-edit-grid .profile-edit-field textarea {
+        width: 100%; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface);
+        color: var(--ink); padding: 7px 10px; font-size: 0.92rem; font-family: inherit; line-height: 1.6;
+      }
+      .profile-edit-grid .profile-edit-field textarea { min-height: 3.4em; resize: vertical; }
+      .profile-edit-grid .profile-edit-field textarea.tall { min-height: 6em; }
+      .profile-edit-field input:focus, .profile-edit-field textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+      @media (max-width: 560px) { .profile-edit-grid { grid-template-columns: 1fr; } }
+
       /* ---------- crop ---------- */
       .crop-stage { border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; background: #0c0e0c; }
       .crop-stage canvas { width: 100%; display: block; touch-action: none; cursor: grab; }
@@ -867,12 +916,13 @@
             </div>
           </div>
           <div class="field">
-            <label>ページ（画像・テキスト）<span class="hint">最大20ページまで（画像＋テキストの合計）。アイコンとは別です。ドラッグで並べ替えできます。画像には解説コメントを付けられます（任意）。テキストページは本文がそのまま内容になります。テキストページには表紙画像（サムネイル用）も設定できます</span></label>
+            <label>ページ（画像・テキスト・プロフィール）<span class="hint">最大20ページまで（画像＋テキスト＋プロフィールの合計）。アイコンとは別です。ドラッグで並べ替えできます。画像には解説コメントを付けられます（任意）。テキストページは本文がそのまま内容になります。テキストページには表紙画像（サムネイル用）も設定できます。プロフィールページは項目を入力するとプロフィール帳のように表示されます（画像も1枚載せられます）</span></label>
             <div class="img-manager" id="ff-images"></div>
             <div class="img-add-row">
               <label class="btn small" for="ff-cover-input">画像を追加</label>
               <input class="hidden-file-input" type="file" id="ff-cover-input" accept="image/*" multiple />
               <button type="button" class="btn small" id="ff-add-text">テキストページを追加</button>
+              <button type="button" class="btn small" id="ff-add-profile">プロフィールページを追加</button>
               <span class="img-count" id="ff-img-count"></span>
             </div>
             <input class="hidden-file-input" type="file" id="ff-page-cover-input" accept="image/*" />
@@ -1799,6 +1849,135 @@
          galleries (item.pages, capped at MAX_GALLERY_IMAGES pages),
          while their 1:1 icon stays a separate field as before. */
       function isFolderEntry(item) { return !!(item && typeof item.name === "string"); }
+      /* ---- profile pages (プロフィール帳) ----
+         A third page kind, offered in the folder form (and tolerated
+         in galleries so imported / older data never breaks):
+         {type:"profile", image, fields:{...}}. image is one optional
+         picture shown on the card and used as the page thumbnail;
+         fields holds the fixed item set below, every value a plain
+         string (absent/empty = unset, and empty fields are simply
+         not shown). Like text pages, profile pages count toward the
+         20-page cap, reorder and delete with the same controls, and
+         ride along in save / export / delta as part of the folder
+         entry, so no export format change is needed.
+         normProfilePage rebuilds a profile page keeping only known,
+         non-empty fields, and every place that rebuilds a page list
+         goes through it, so the page survives loading, saving and
+         exporting unchanged. kind: "head" (名前・ふりがな・二つ名,
+         shown beside the photo), "fact" (short items in a grid),
+         "long" (labelled sections), "free" (自由欄, Markdown). */
+      var PROFILE_FIELDS = [
+        { key: "name", label: "名前", kind: "head" },
+        { key: "kana", label: "ふりがな", kind: "head" },
+        { key: "epithet", label: "二つ名", kind: "head", wide: true },
+        { key: "age", label: "年齢", kind: "fact" },
+        { key: "birthday", label: "誕生日", kind: "fact" },
+        { key: "height", label: "身長", kind: "fact" },
+        { key: "affiliation", label: "所属", kind: "fact" },
+        { key: "job", label: "職業", kind: "fact" },
+        { key: "pronoun", label: "一人称", kind: "fact" },
+        { key: "personality", label: "性格", kind: "long", wide: true },
+        { key: "likes", label: "好きなもの", kind: "long" },
+        { key: "dislikes", label: "嫌いなもの", kind: "long" },
+        { key: "skills", label: "特技", kind: "long" },
+        { key: "weakness", label: "弱点", kind: "long" },
+        { key: "appearance", label: "外見の特徴", kind: "long", wide: true },
+        { key: "relations", label: "関係者", kind: "long", wide: true },
+        { key: "free", label: "自由欄", kind: "free", wide: true }
+      ];
+      function profileFieldsOf(p) {
+        var src = (p && p.fields && typeof p.fields === "object") ? p.fields : {};
+        var out = {};
+        PROFILE_FIELDS.forEach(function (f) { out[f.key] = typeof src[f.key] === "string" ? src[f.key] : ""; });
+        return out;
+      }
+      function profileImageOf(p) { return p && typeof p.image === "string" && p.image ? p.image : null; }
+      function normProfilePage(p) {
+        var all = profileFieldsOf(p);
+        var fields = {};
+        PROFILE_FIELDS.forEach(function (f) {
+          if (all[f.key].trim() !== "") fields[f.key] = all[f.key];
+        });
+        var out = { type: "profile", fields: fields };
+        var img = profileImageOf(p);
+        if (img) out.image = img;
+        return out;
+      }
+      function profilePageHasContent(p) {
+        if (profileImageOf(p)) return true;
+        var fields = profileFieldsOf(p);
+        return PROFILE_FIELDS.some(function (f) { return fields[f.key].trim() !== ""; });
+      }
+      function emptyProfilePage() { return { type: "profile", fields: {} }; }
+      /* the profile card shown in the page viewer: photo + 名前 /
+         ふりがな / 二つ名 at the top, short facts in a dotted-rule
+         grid, then the longer items as labelled sections. Unset
+         items are omitted entirely. 自由欄 renders Markdown like a
+         text page; every other item is plain text with its line
+         breaks kept. */
+      function profilePageHTML(pg) {
+        var f = profileFieldsOf(pg);
+        var img = profileImageOf(pg);
+        function has(k) { return f[k].trim() !== ""; }
+        if (!img && !PROFILE_FIELDS.some(function (x) { return has(x.key); })) {
+          return '<div class="profile-card"><p class="profile-empty">プロフィールはまだ書かれていません</p></div>';
+        }
+        var headText = "";
+        if (has("kana")) headText += '<p class="profile-kana">' + esc(f.kana.trim()) + "</p>";
+        if (has("name")) headText += '<h3 class="profile-name">' + esc(f.name.trim()) + "</h3>";
+        if (has("epithet")) headText += '<span class="profile-epithet">' + esc(f.epithet.trim()) + "</span>";
+        var html = '<div class="profile-card">';
+        if (img || headText) {
+          html += '<div class="profile-head">' +
+            (img ? '<div class="profile-photo"><img src="' + esc(img) + '" alt="' + esc(f.name.trim() || "プロフィール") + 'の画像" draggable="false" /></div>' : "") +
+            (headText ? '<div class="profile-head-text">' + headText + "</div>" : "") +
+            "</div>";
+        }
+        var facts = PROFILE_FIELDS.filter(function (x) { return x.kind === "fact" && has(x.key); });
+        if (facts.length) {
+          html += '<dl class="profile-facts">' + facts.map(function (x) {
+            return '<div class="profile-fact"><dt>' + x.label + "</dt><dd>" + esc(f[x.key].trim()) + "</dd></div>";
+          }).join("") + "</dl>";
+        }
+        var sections = PROFILE_FIELDS.filter(function (x) { return (x.kind === "long" || x.kind === "free") && has(x.key); });
+        if (sections.length) {
+          html += '<dl class="profile-sections">' + sections.map(function (x) {
+            var body = x.kind === "free"
+              ? '<dd class="md-body">' + renderMarkdown(f[x.key].trim()) + "</dd>"
+              : "<dd>" + esc(f[x.key].trim()) + "</dd>";
+            return '<div class="profile-section' + (x.wide ? " wide" : "") + '"><dt>' + x.label + "</dt>" + body + "</div>";
+          }).join("") + "</dl>";
+        }
+        return html + "</div>";
+      }
+      /* one profile page row in a page editor (folder form, and the
+         gallery form for imported data): thumbnail, the shared
+         move/delete head, one labelled input per item, and the
+         image set/change/remove row. Inputs carry data-pfield /
+         data-pidx and are wired by each editor. */
+      function profileEditorRowHTML(pg, i, head) {
+        var f = profileFieldsOf(pg);
+        var img = profileImageOf(pg);
+        var thumb = img
+          ? '<div class="gl-img-thumb gl-profile-thumb has-cover" data-cover-preview="' + i + '"><img src="' + esc(img) + '" alt="" /></div>'
+          : '<div class="gl-img-thumb gl-profile-thumb"><span>プロフィール</span></div>';
+        var fields = PROFILE_FIELDS.map(function (x) {
+          var v = esc(f[x.key]);
+          var control = (x.kind === "long" || x.kind === "free")
+            ? '<textarea data-pfield="' + x.key + '" data-pidx="' + i + '"' + (x.kind === "free" ? ' class="tall"' : "") + ' maxlength="5000" placeholder="' + x.label + '" aria-label="' + x.label + '">' + v + "</textarea>"
+            : '<input type="text" data-pfield="' + x.key + '" data-pidx="' + i + '" maxlength="200" placeholder="' + x.label + '" aria-label="' + x.label + '" value="' + v + '" />';
+          return '<div class="profile-edit-field' + (x.wide ? " wide" : "") + '"><span>' + x.label + "</span>" + control + "</div>";
+        }).join("");
+        var imgRow = '<div class="page-cover-row">' +
+          '<button type="button" class="btn small" data-pcover-set="' + i + '">' + (img ? "画像を変更" : "画像を設定") + "</button>" +
+          (img ? '<button type="button" class="btn small ghost" data-pcover-del="' + i + '">画像を削除</button>' : "") +
+          '<span class="page-cover-note">プロフィール帳に1枚表示されます（任意）</span></div>';
+        return '<div class="gl-img-row gl-profile-row" draggable="true" data-idx="' + i + '">' +
+          thumb +
+          '<div class="gl-img-main">' + head +
+            '<div class="profile-edit-grid">' + fields + "</div>" + imgRow +
+          "</div></div>";
+      }
       /* ---- color icons ----
          An item's dedicated icon is EITHER an image (item.icon, a data
          URL / asset path, exactly as before) OR a solid color
@@ -1863,6 +2042,7 @@
             item.pages.forEach(function (p) {
               if (!p) return;
               if (p.type === "text") pages.push(normTextPage(p));
+              else if (p.type === "profile") pages.push(normProfilePage(p));
               else if (typeof p.src === "string" && p.src) pages.push({ type: "image", src: p.src, comment: String(p.comment || "") });
             });
           }
@@ -1916,6 +2096,7 @@
             item.pages.forEach(function (p) {
               if (!p) return;
               if (p.type === "text") fPages.push(normTextPage(p));
+              else if (p.type === "profile") fPages.push(normProfilePage(p));
               else if (typeof p.src === "string" && p.src) fPages.push({ type: "image", src: p.src, comment: String(p.comment || "") });
             });
           }
@@ -2067,6 +2248,7 @@
           item.pages.forEach(function (p) {
             if (!p) return;
             if (p.type === "text") out.push(normTextPage(p));
+            else if (p.type === "profile") out.push(normProfilePage(p));
             else if (typeof p.src === "string" && p.src) out.push({ type: "image", src: p.src, comment: String(p.comment || "") });
           });
           if (out.length) return out.slice(0, MAX_GALLERY_IMAGES);
@@ -2105,9 +2287,10 @@
           }
           var mainInner = "";
           if (firstImgSrc) {
-            mainInner += '<img class="hero-main-img" src="' + esc(firstP.type === "image" ? firstP.src : firstImgSrc) + '" alt="" draggable="false"' + (firstP.type === "text" ? ' style="display:none"' : "") + " />";
+            mainInner += '<img class="hero-main-img" src="' + esc(firstP.type === "image" ? firstP.src : firstImgSrc) + '" alt="" draggable="false"' + (firstP.type !== "image" ? ' style="display:none"' : "") + " />";
           }
           mainInner += '<div class="gallery-text-view md-body" data-gallery-text' + (firstP.type === "text" ? "" : " hidden") + ">" + (firstP.type === "text" ? renderMarkdown(firstP.text || "") : "") + "</div>";
+          mainInner += '<div class="gallery-profile-view" data-gallery-profile' + (firstP.type === "profile" ? "" : " hidden") + ">" + (firstP.type === "profile" ? profilePageHTML(firstP) : "") + "</div>";
           var pc0 = firstP.type === "image" ? (firstP.comment || "") : "";
           var pCommentHTML = '<div class="gallery-comment" data-gallery-comment' + (pc0 ? "" : " hidden") + ">" + renderCommentMd(pc0) + "</div>";
           var stripHTML = "";
@@ -2118,6 +2301,13 @@
                   return '<button type="button" class="gthumb gallery-thumb text-thumb has-cover' + (i === 0 ? " active" : "") + '" data-gindex="' + i + '" aria-label="テキストページ（' + (i + 1) + 'ページ目）を表示"><img src="' + esc(pg.cover) + '" alt="" loading="lazy" /></button>';
                 }
                 return '<button type="button" class="gthumb gallery-thumb text-thumb' + (i === 0 ? " active" : "") + '" data-gindex="' + i + '" aria-label="テキストページ（' + (i + 1) + 'ページ目）を表示"><span>テキスト</span></button>';
+              }
+              if (pg.type === "profile") {
+                var pImg = profileImageOf(pg);
+                if (pImg) {
+                  return '<button type="button" class="gthumb gallery-thumb profile-thumb has-image' + (i === 0 ? " active" : "") + '" data-gindex="' + i + '" aria-label="プロフィールページ（' + (i + 1) + 'ページ目）を表示"><img src="' + esc(pImg) + '" alt="" loading="lazy" /></button>';
+                }
+                return '<button type="button" class="gthumb gallery-thumb profile-thumb' + (i === 0 ? " active" : "") + '" data-gindex="' + i + '" aria-label="プロフィールページ（' + (i + 1) + 'ページ目）を表示"><span>プロフィール</span></button>';
               }
               return '<button type="button" class="gthumb gallery-thumb' + (i === 0 ? " active" : "") + '" ' + attr + '="' + esc(pg.src) + '" data-gindex="' + i + '" aria-label="ページ' + (i + 1) + 'を表示"><img src="' + esc(pg.src) + '" alt="" loading="lazy" /></button>';
             }).join("") + "</div>";
@@ -2160,7 +2350,7 @@
           : Array.prototype.slice.call(container.querySelectorAll("[" + attr + "]"));
         var main = container.querySelector(mainSelector);
         var sources = pages
-          ? pages.map(function (p) { return p.type === "text" ? null : p.src; })
+          ? pages.map(function (p) { return p.type === "image" ? p.src : null; })
           : thumbs.map(function (t) { return t.getAttribute(attr); });
         /* single-image gallery: no thumbs, read the source from the main image itself */
         if (!pages && !sources.length && main && main.getAttribute("src")) sources = [main.getAttribute("src")];
@@ -2173,13 +2363,21 @@
           if (pages) {
             var pg = pages[current];
             var textEl = container.querySelector("[data-gallery-text]");
+            var profEl = container.querySelector("[data-gallery-profile]");
             if (pg && pg.type === "text") {
               if (main) main.style.display = "none";
               if (textEl) { textEl.hidden = false; textEl.innerHTML = renderMarkdown(pg.text || ""); }
+              if (profEl) profEl.hidden = true;
+              if (cEl) { cEl.textContent = ""; cEl.hidden = true; }
+            } else if (pg && pg.type === "profile") {
+              if (main) main.style.display = "none";
+              if (textEl) textEl.hidden = true;
+              if (profEl) { profEl.hidden = false; profEl.innerHTML = profilePageHTML(pg); }
               if (cEl) { cEl.textContent = ""; cEl.hidden = true; }
             } else {
               if (main) { main.style.display = ""; if (pg) main.src = pg.src; }
               if (textEl) textEl.hidden = true;
+              if (profEl) profEl.hidden = true;
               if (cEl) {
                 var ptxt = pg ? String(pg.comment || "") : "";
                 cEl.innerHTML = renderCommentMd(ptxt);
@@ -2588,6 +2786,11 @@
           /* folder image pages live in f.pages (like galleries):
              shrink those, then re-derive images/comments */
           (f.pages || []).forEach(function (p, i) {
+            if (p && p.type === "profile" && p.image) {
+              consider(function () { return f.pages[i] && f.pages[i].image; }, function (v) {
+                if (f.pages[i]) f.pages[i].image = v;
+              }, p.image);
+            }
             if (p && p.type === "image") {
               consider(function () { return f.pages[i] && f.pages[i].src; }, function (v) {
                 if (!f.pages[i]) return;
@@ -2604,6 +2807,11 @@
             /* gallery image pages live in x.pages: shrink those, then
                re-derive images/comments so the two stay in step */
             (x.pages || []).forEach(function (p, i) {
+              if (p && p.type === "profile" && p.image) {
+                consider(function () { return x.pages[i] && x.pages[i].image; }, function (v) {
+                  if (x.pages[i]) x.pages[i].image = v;
+                }, p.image);
+              }
               if (p && p.type === "image") {
                 consider(function () { return x.pages[i] && x.pages[i].src; }, function (v) {
                   if (!x.pages[i]) return;
@@ -3211,11 +3419,16 @@
         } else if (gal) {
           var gPages = galleryPagesOf(x);
           var nImg = gPages.filter(function (p) { return p.type === "image"; }).length;
-          var nTxt = gPages.length - nImg;
+          var nProf = gPages.filter(function (p) { return p.type === "profile"; }).length;
+          var nTxt = gPages.length - nImg - nProf;
           if (!gPages.length) excerptText = "ページはまだ登録されていません";
-          else if (nTxt === 0) excerptText = "画像 " + nImg + " 枚のギャラリー";
-          else if (nImg === 0) excerptText = "テキスト " + nTxt + " ページのギャラリー";
-          else excerptText = "画像 " + nImg + " 枚・テキスト " + nTxt + " ページのギャラリー";
+          else {
+            var gBits = [];
+            if (nImg) gBits.push("画像 " + nImg + " 枚");
+            if (nTxt) gBits.push("テキスト " + nTxt + " ページ");
+            if (nProf) gBits.push("プロフィール " + nProf + " ページ");
+            excerptText = gBits.join("・") + "のギャラリー";
+          }
         } else if (typeof x.headline === "string" && x.headline.trim()) {
           excerptText = esc(excerpt(x.headline, 120));
         } else {
@@ -3698,10 +3911,13 @@
                   var fPages = folderPagesOf(f);
                   if (!fPages.length) return "";
                   var nImg = fPages.filter(function (p) { return p.type === "image"; }).length;
-                  var nTxt = fPages.length - nImg;
-                  if (nTxt === 0) return '<span class="chip">画像 ' + nImg + "枚</span>";
-                  if (nImg === 0) return '<span class="chip">テキスト ' + nTxt + "ページ</span>";
-                  return '<span class="chip">画像 ' + nImg + "枚・テキスト " + nTxt + "ページ</span>";
+                  var nProf = fPages.filter(function (p) { return p.type === "profile"; }).length;
+                  var nTxt = fPages.length - nImg - nProf;
+                  var bits = [];
+                  if (nImg) bits.push("画像 " + nImg + "枚");
+                  if (nTxt) bits.push("テキスト " + nTxt + "ページ");
+                  if (nProf) bits.push("プロフィール " + nProf + "ページ");
+                  return '<span class="chip">' + bits.join("・") + "</span>";
                 })() +
                 (fOpen && locks ? '<span class="chip lockchip">' + ICON_LOCK + "ロック " + locks + "</span>" : "") +
                 (fLocked && !fOpen ? '<span class="chip lockchip">' + ICON_LOCK + "合言葉</span>" : "") +
@@ -3858,7 +4074,7 @@
           delete unlockedFolders[f.id];
           renderFolderDetail();
         });
-        wireGallery(hero, "data-hero-thumb", ".hero-gallery img", null, folderPagesOf(f));
+        wireGallery(hero, "data-hero-thumb", ".hero-gallery img.hero-main-img", null, folderPagesOf(f));
 
         /* hierarchy: the back link goes to the parent folder when there
            is one, and the breadcrumb shows the whole path from the top
@@ -4301,7 +4517,7 @@
         var dragIdx = null;
         els.wrap.querySelectorAll(itemSel).forEach(function (item) {
           item.addEventListener("dragstart", function (e) {
-            if (e.target && e.target.closest && e.target.closest("textarea")) { e.preventDefault(); return; }
+            if (e.target && e.target.closest && e.target.closest("textarea, input")) { e.preventDefault(); return; }
             dragIdx = +item.getAttribute("data-idx");
             item.classList.add("dragging");
             if (e.dataTransfer) {
@@ -4358,7 +4574,7 @@
         }
         wrap.innerHTML = arr.map(function (pg, i) {
           var head =
-            '<div class="gl-img-head"><span class="gl-img-label">' + (pg.type === "text" ? "テキストページ" : "画像ページ") + " " + (i + 1) + "</span>" +
+            '<div class="gl-img-head"><span class="gl-img-label">' + (pg.type === "text" ? "テキストページ" : pg.type === "profile" ? "プロフィールページ" : "画像ページ") + " " + (i + 1) + "</span>" +
               '<button type="button" class="gl-img-ctl" data-move="-1" data-midx="' + i + '" aria-label="上へ移動"' + (i === 0 ? " disabled" : "") + ">↑</button>" +
               '<button type="button" class="gl-img-ctl" data-move="1" data-midx="' + i + '" aria-label="下へ移動"' + (i === arr.length - 1 ? " disabled" : "") + ">↓</button>" +
               '<button type="button" class="gl-img-ctl del" data-del="' + i + '" aria-label="このページを削除">×</button>' +
@@ -4380,6 +4596,7 @@
               "</div>" +
             "</div>";
           }
+          if (pg.type === "profile") return profileEditorRowHTML(pg, i, head);
           return '<div class="gl-img-row" draggable="true" data-idx="' + i + '">' +
             '<div class="gl-img-thumb"><img src="' + esc(pg.src) + '" alt="" /><span class="img-num">' + (i + 1) + "</span></div>" +
             '<div class="gl-img-main">' + head +
@@ -4399,6 +4616,18 @@
             if (pg && pg.type === "text") pg.text = ta.value;
           });
         });
+        /* profile page items: typing writes straight into the
+           pending page, so reordering or picking an image (which
+           re-renders the editor) never loses in-progress input */
+        wrap.querySelectorAll("[data-pfield]").forEach(function (inp) {
+          inp.addEventListener("input", function () {
+            var pg = pendingGalleryPages[+inp.getAttribute("data-pidx")];
+            if (pg && pg.type === "profile") {
+              if (!pg.fields || typeof pg.fields !== "object") pg.fields = {};
+              pg.fields[inp.getAttribute("data-pfield")] = inp.value;
+            }
+          });
+        });
         /* text page cover: set/change opens the shared file picker for
            that page; the picked image is compressed like every other
            image (see the #gl-page-cover-input handler) */
@@ -4412,11 +4641,12 @@
         wrap.querySelectorAll("[data-pcover-del]").forEach(function (b) {
           b.addEventListener("click", function () {
             var pg = pendingGalleryPages[+b.getAttribute("data-pcover-del")];
-            if (pg && pg.type === "text") { pg.cover = null; renderGalleryEditor(); }
+            if (pg && pg.type === "profile") { pg.image = null; renderGalleryEditor(); }
+            else if (pg && pg.type === "text") { pg.cover = null; renderGalleryEditor(); }
           });
         });
         /* typing/selecting in a textarea must not start a row drag */
-        wrap.querySelectorAll("textarea").forEach(function (ta) {
+        wrap.querySelectorAll("textarea, input").forEach(function (ta) {
           ta.addEventListener("pointerdown", function () { var row = ta.closest(".gl-img-row"); if (row) row.draggable = false; });
           ta.addEventListener("blur", function () { var row = ta.closest(".gl-img-row"); if (row) row.draggable = true; });
         });
@@ -4442,6 +4672,7 @@
           th.addEventListener("click", function () {
             var pg = arr[+th.getAttribute("data-cover-preview")];
             if (pg && pg.type === "text" && pg.cover) openImagePreview(pg.cover);
+            else if (pg && pg.type === "profile" && pg.image) openImagePreview(pg.image);
           });
         });
         /* tap/click an image page's thumbnail to preview it enlarged
@@ -4456,12 +4687,13 @@
             var pg = arr[+row.getAttribute("data-idx")];
             if (pg && pg.type === "image") openImagePreview(pg.src);
             else if (pg && pg.type === "text" && pg.cover) openImagePreview(pg.cover);
+            else if (pg && pg.type === "profile" && pg.image) openImagePreview(pg.image);
           });
         });
         var dragIdx = null;
         wrap.querySelectorAll(".gl-img-row").forEach(function (item) {
           item.addEventListener("dragstart", function (e) {
-            if (e.target && e.target.closest && e.target.closest("textarea")) { e.preventDefault(); return; }
+            if (e.target && e.target.closest && e.target.closest("textarea, input")) { e.preventDefault(); return; }
             dragIdx = +item.getAttribute("data-idx");
             item.classList.add("dragging");
             if (e.dataTransfer) {
@@ -4540,7 +4772,7 @@
         }
         wrap.innerHTML = arr.map(function (pg, i) {
           var head =
-            '<div class="gl-img-head"><span class="gl-img-label">' + (pg.type === "text" ? "テキストページ" : "画像ページ") + " " + (i + 1) + "</span>" +
+            '<div class="gl-img-head"><span class="gl-img-label">' + (pg.type === "text" ? "テキストページ" : pg.type === "profile" ? "プロフィールページ" : "画像ページ") + " " + (i + 1) + "</span>" +
               '<button type="button" class="gl-img-ctl" data-move="-1" data-midx="' + i + '" aria-label="上へ移動"' + (i === 0 ? " disabled" : "") + ">↑</button>" +
               '<button type="button" class="gl-img-ctl" data-move="1" data-midx="' + i + '" aria-label="下へ移動"' + (i === arr.length - 1 ? " disabled" : "") + ">↓</button>" +
               '<button type="button" class="gl-img-ctl del" data-del="' + i + '" aria-label="このページを削除">×</button>' +
@@ -4562,6 +4794,7 @@
               "</div>" +
             "</div>";
           }
+          if (pg.type === "profile") return profileEditorRowHTML(pg, i, head);
           return '<div class="gl-img-row" draggable="true" data-idx="' + i + '">' +
             '<div class="gl-img-thumb"><img src="' + esc(pg.src) + '" alt="" /><span class="img-num">' + (i + 1) + "</span></div>" +
             '<div class="gl-img-main">' + head +
@@ -4581,6 +4814,18 @@
             if (pg && pg.type === "text") pg.text = ta.value;
           });
         });
+        /* profile page items: typing writes straight into the
+           pending page, so reordering or picking an image (which
+           re-renders the editor) never loses in-progress input */
+        wrap.querySelectorAll("[data-pfield]").forEach(function (inp) {
+          inp.addEventListener("input", function () {
+            var pg = pendingFolderPages[+inp.getAttribute("data-pidx")];
+            if (pg && pg.type === "profile") {
+              if (!pg.fields || typeof pg.fields !== "object") pg.fields = {};
+              pg.fields[inp.getAttribute("data-pfield")] = inp.value;
+            }
+          });
+        });
         /* text page cover: set/change opens the shared file picker for
            that page; the picked image is compressed like every other
            image (see the #ff-page-cover-input handler) */
@@ -4594,11 +4839,12 @@
         wrap.querySelectorAll("[data-pcover-del]").forEach(function (b) {
           b.addEventListener("click", function () {
             var pg = pendingFolderPages[+b.getAttribute("data-pcover-del")];
-            if (pg && pg.type === "text") { pg.cover = null; renderFolderEditor(); }
+            if (pg && pg.type === "profile") { pg.image = null; renderFolderEditor(); }
+            else if (pg && pg.type === "text") { pg.cover = null; renderFolderEditor(); }
           });
         });
         /* typing/selecting in a textarea must not start a row drag */
-        wrap.querySelectorAll("textarea").forEach(function (ta) {
+        wrap.querySelectorAll("textarea, input").forEach(function (ta) {
           ta.addEventListener("pointerdown", function () { var row = ta.closest(".gl-img-row"); if (row) row.draggable = false; });
           ta.addEventListener("blur", function () { var row = ta.closest(".gl-img-row"); if (row) row.draggable = true; });
         });
@@ -4624,6 +4870,7 @@
           th.addEventListener("click", function () {
             var pg = arr[+th.getAttribute("data-cover-preview")];
             if (pg && pg.type === "text" && pg.cover) openImagePreview(pg.cover);
+            else if (pg && pg.type === "profile" && pg.image) openImagePreview(pg.image);
           });
         });
         /* tap/click an image page's thumbnail to preview it enlarged
@@ -4637,12 +4884,13 @@
             var pg = arr[+row.getAttribute("data-idx")];
             if (pg && pg.type === "image") openImagePreview(pg.src);
             else if (pg && pg.type === "text" && pg.cover) openImagePreview(pg.cover);
+            else if (pg && pg.type === "profile" && pg.image) openImagePreview(pg.image);
           });
         });
         var dragIdx = null;
         wrap.querySelectorAll(".gl-img-row").forEach(function (item) {
           item.addEventListener("dragstart", function (e) {
-            if (e.target && e.target.closest && e.target.closest("textarea")) { e.preventDefault(); return; }
+            if (e.target && e.target.closest && e.target.closest("textarea, input")) { e.preventDefault(); return; }
             dragIdx = +item.getAttribute("data-idx");
             item.classList.add("dragging");
             if (e.dataTransfer) {
@@ -4916,6 +5164,7 @@
         processImageFile(file, function (dataUrl) {
           var pg = pendingFolderPages[idx];
           if (dataUrl && pg && pg.type === "text") { pg.cover = dataUrl; renderFolderEditor(); }
+          else if (dataUrl && pg && pg.type === "profile") { pg.image = dataUrl; renderFolderEditor(); }
         });
       });
       $("#ff-add-text").addEventListener("click", function () {
@@ -4924,6 +5173,13 @@
         renderFolderEditor();
         var tas = document.querySelectorAll("#ff-images [data-gtext]");
         if (tas.length) tas[tas.length - 1].focus();
+      });
+      $("#ff-add-profile").addEventListener("click", function () {
+        if (pendingFolderPages.length >= MAX_GALLERY_IMAGES) { toast("ページは" + MAX_GALLERY_IMAGES + "ページまでです"); return; }
+        pendingFolderPages.push(emptyProfilePage());
+        renderFolderEditor();
+        var nameInps = document.querySelectorAll('#ff-images [data-pfield="name"]');
+        if (nameInps.length) nameInps[nameInps.length - 1].focus();
       });
       $("#ff-delete").addEventListener("click", function () {
         if (editingFolderId) { closeModal($("#modal-folder")); askDeleteFolder(editingFolderId); }
@@ -4947,6 +5203,8 @@
         pendingFolderPages.forEach(function (pg) {
           if (pg.type === "text") {
             if (String(pg.text || "").trim()) cleanFPages.push(normTextPage(pg));
+          } else if (pg.type === "profile") {
+            if (profilePageHasContent(pg)) cleanFPages.push(normProfilePage(pg));
           } else {
             cleanFPages.push({ type: "image", src: pg.src, comment: String(pg.comment || "").trim() });
           }
@@ -5310,6 +5568,7 @@
         processImageFile(file, function (dataUrl) {
           var pg = pendingGalleryPages[idx];
           if (dataUrl && pg && pg.type === "text") { pg.cover = dataUrl; renderGalleryEditor(); }
+          else if (dataUrl && pg && pg.type === "profile") { pg.image = dataUrl; renderGalleryEditor(); }
         });
       });
       $("#gl-add-text").addEventListener("click", function () {
@@ -5338,6 +5597,8 @@
         pendingGalleryPages.forEach(function (pg) {
           if (pg.type === "text") {
             if (String(pg.text || "").trim()) cleanPages.push(normTextPage(pg));
+          } else if (pg.type === "profile") {
+            if (profilePageHasContent(pg)) cleanPages.push(normProfilePage(pg));
           } else {
             cleanPages.push({ type: "image", src: pg.src, comment: String(pg.comment || "").trim() });
           }
@@ -5440,7 +5701,7 @@
             (readerPages.length
               ? galleryViewerHTML(x, "data-reader-thumb", "reader-gallery", "")
               : '<div class="reader-body">（ページはまだ登録されていません）</div>');
-          wireGallery(box, "data-reader-thumb", ".reader-gallery img", null, readerPages);
+          wireGallery(box, "data-reader-thumb", ".reader-gallery img.hero-main-img", null, readerPages);
         } else {
           box.innerHTML =
             '<div class="reader-meta"><span>' + esc(f ? f.name : "") + "</span>" + (showDates() ? "<span>更新 " + esc(x.updated) + "</span>" : "") +
@@ -5449,7 +5710,7 @@
             readerIconHTML(x) +
             galleryViewerHTML(x, "data-reader-thumb", "reader-gallery") +
             readerBlocksHTML(x);
-          wireGallery(box, "data-reader-thumb", ".reader-gallery img");
+          wireGallery(box, "data-reader-thumb", ".reader-gallery img.hero-main-img");
         }
         openModal("#modal-reader");
         navPush({ v: "reader", id: id });
