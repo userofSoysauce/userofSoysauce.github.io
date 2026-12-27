@@ -5983,7 +5983,7 @@
         else { currentFolderId = null; $("#view-home").hidden = false; $("#view-folder").hidden = true; renderFolders($("#search-input").value); }
       }
       $("#btn-import-delta").addEventListener("click", function () {
-        if (!requireAdmin()) return;
+        if (!isAdmin) { openAdminLogin(); return; }
         $("#delta-import-file").click();
       });
       $("#delta-import-file").addEventListener("change", function (e) {
