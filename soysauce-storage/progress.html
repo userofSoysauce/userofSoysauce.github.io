@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>SoySauce.Storage｜進捗ダッシュボード</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;color-scheme:light dark;--bg:#f1f3f1;--card:#fff;--ink:#202620;--muted:#687268;--line:#d8ded8;--accent:#a52b35;--ok:#237849;--warn:#a66a13;--bad:#b52d37;--soft:#e8ece8}
+@media(prefers-color-scheme:dark){:root{--bg:#101512;--card:#1b231e;--ink:#edf2ed;--muted:#a3aea5;--line:#39453c;--accent:#e16c74;--ok:#77ca94;--warn:#e3b25f;--bad:#ff7c83;--soft:#252e28}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);line-height:1.6}.wrap{max-width:900px;margin:auto;padding:22px 15px 56px}header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}h1{font-size:1.45rem;margin:0}.sub,.muted,small{color:var(--muted)}.sub{font-size:.92rem}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:16px;margin-top:12px;min-width:0}.metric{font-size:1.5rem;font-weight:800;line-height:1.3;margin-top:4px;overflow-wrap:anywhere}.metric small{font-size:.82rem;font-weight:500}.status{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:750;border-radius:99px;padding:4px 10px;background:var(--soft)}.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}button,.btn{font:inherit;border:0;border-radius:9px;padding:10px 14px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none;cursor:pointer;display:inline-block}button:disabled{opacity:.5}.actions{display:flex;gap:8px;flex-wrap:wrap}.steps{display:grid;gap:10px;margin-top:14px}.step{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}.dot{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-size:.8rem;font-weight:800}.step strong{display:block}.step p{margin:2px 0 0;font-size:.87rem;color:var(--muted)}.bar{height:9px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:10px}.fill{height:100%;width:0;background:var(--ok);border-radius:99px;transition:width .25s}.alert{border-left:4px solid var(--bad);background:var(--soft);padding:12px;border-radius:8px;margin-top:12px}.alert strong{color:var(--bad)}.run{padding:12px 0;border-bottom:1px solid var(--line)}.run:last-child{border:0}.run a{color:var(--ink);font-weight:700;text-decoration:none}.run a:active{text-decoration:underline}.runmeta{font-size:.82rem;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}.files{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}.chip{background:var(--soft);border-radius:7px;padding:4px 8px;font-size:.8rem;overflow-wrap:anywhere}.foot{font-size:.8rem;color:var(--muted);margin-top:18px}a{color:var(--accent)}@media(min-width:650px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body><main class="wrap">
+<header><div><h1>SoySauce.Storage</h1><div class="sub">進捗ダッシュボード · GitHub連動</div></div><div class="actions"><button id="refresh">最新状態を取得</button></div></header>
+<div class="grid">
+<section class="card"><div class="muted">最新の処理</div><div class="metric" id="latest">確認中…</div><div id="latestStatus" class="status">読み込み中</div></section>
+<section class="card"><div class="muted">アップロード中のZIP</div><div class="metric" id="zipCount">—</div><div class="muted" id="zipInfo">確認中…</div></section>
+<section class="card"><div class="muted">最新実行番号</div><div class="metric" id="runNumber">—</div><div class="muted" id="runTime">—</div></section>
+<section class="card"><div class="muted">公開データ</div><div class="metric" id="publishState">確認中…</div><div class="muted" id="publishTime">—</div></section>
+</div>
+<section class="card"><strong>処理の進み具合</strong><div class="bar"><div class="fill" id="progress"></div></div><div class="steps" id="steps">
+<div class="step"><div class="dot">1</div><div><strong>ZIPのアップロード</strong><p>GitHubに分割ZIPを配置</p></div></div>
+<div class="step"><div class="dot">2</div><div><strong>差分の検証・適用</strong><p>データ形式と基準件数を確認</p></div></div>
+<div class="step"><div class="dot">3</div><div><strong>GitHubへの保存</strong><p>更新データをmainへコミット</p></div></div>
+<div class="step"><div class="dot">4</div><div><strong>公開サイトへの反映</strong><p>公開ページの最新状態を確認</p></div></div>
+</div><div id="alert"></div></section>
+<section class="card"><strong>アップロード状況</strong><div class="muted">soysauce-storage 内の差分ZIP・分割データを確認します。</div><div class="files" id="stagedFiles">読み込み中…</div></section>
+<section class="card"><strong>GitHub Actions 履歴</strong><div class="muted">最新のワークフロー実行結果</div><div id="history">読み込み中…</div></section>
+<section class="card"><strong>関連ページ</strong><div class="actions" style="margin-top:10px"><a class="btn" href="./">Storage本体</a><a class="btn" href="./receive.html">差分ZIP作成</a><a class="btn" href="https://github.com/userofSoysauce/userofSoysauce.github.io/actions" target="_blank" rel="noopener">Actionsを開く</a><a class="btn" href="https://github.com/userofSoysauce/userofSoysauce.github.io/tree/main/soysauce-storage" target="_blank" rel="noopener">GitHub保存先</a></div></section>
+<div class="foot">公開GitHub APIから取得。自動更新は2分間隔です。APIの利用制限などで取得できない場合は「最新状態を取得」を押してください。<br><span id="updated">最終確認：—</span></div>
+</main>
+<script>
+(()=>{"use strict";
+const REPO="userofSoysauce/userofSoysauce.github.io",API="https://api.github.com/repos/"+REPO;
+const $=id=>document.getElementById(id);
+let busy=false;
+const fmt=s=>{if(!s)return"—";try{return new Intl.DateTimeFormat("ja-JP",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}).format(new Date(s))}catch{return s}};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function get(path){const r=await fetch(API+path,{headers:{"Accept":"application/vnd.github+json"},cache:"no-store"});if(!r.ok)throw Error("GitHub API "+r.status);return r.json()}
+function pill(text,kind){return '<span class="status '+kind+'">'+esc(text)+'</span>'}
+function stepState(index,state,title,desc){const icon=state==="ok"?"✓":state==="bad"?"!":state==="now"?"…":String(index+1);return '<div class="step"><div class="dot '+(state==="bad"?"bad":state==="ok"?"ok":state==="now"?"warn":"")+'">'+icon+'</div><div><strong>'+title+'</strong><p>'+desc+'</p></div></div>'}
+function setProgress(n){$("progress").style.width=n+"%"}
+async function refresh(){
+ if(busy)return;busy=true;$("refresh").disabled=true;$("alert").innerHTML="";
+ try{
+  const [runs,files,commits]=await Promise.all([
+   get("/actions/runs?per_page=8"),
+   get("/contents/soysauce-storage?ref=main"),
+   get("/commits?path=soysauce-storage/index.html&per_page=1")
+  ]);
+  const list=runs.workflow_runs||[],latest=list[0],names=(files||[]).map(x=>x.name);
+  const zips=names.filter(n=>/^restore-delta-upload-.*\.zip$/i.test(n));
+  const hasManifest=names.includes("restore-delta.json"),parts=names.filter(n=>/^restore-delta\.part/i.test(n));
+  const commit=Array.isArray(commits)?commits[0]:null;
+  $("zipCount").textContent=zips.length+" 個";
+  $("zipInfo").textContent=hasManifest?"差分マニフェストあり · 分割 "+parts.length+" パート":zips.length?"ZIP待機中":"待機ファイルなし";
+  $("stagedFiles").innerHTML=(zips.length?zips.map(n=>'<span class="chip">'+esc(n)+'</span>'):['ZIPなし']).concat(hasManifest?['manifestあり']:[],parts.map(n=>n)).map(n=>'<span class="chip">'+esc(n)+'</span>').join("");
+  $("runNumber").textContent=latest?"#"+latest.run_number:"—";
+  $("runTime").textContent=latest?fmt(latest.updated_at||latest.created_at):"実行履歴なし";
+  $("latest").textContent=latest?(latest.status==="in_progress"?"実行中":latest.conclusion==="success"?"成功":latest.conclusion==="failure"?"失敗":latest.status==="queued"?"待機中":latest.status):"履歴なし";
+  $("latestStatus").outerHTML=pill(latest?(latest.status==="in_progress"||latest.status==="queued"?"処理中":latest.conclusion==="success"?"完了":latest.conclusion==="failure"?"エラー":latest.conclusion||latest.status):"未確認",latest?.conclusion==="failure"?"bad":latest?.conclusion==="success"?"ok":"warn");
+  $("publishTime").textContent=commit?"最終コミット "+fmt(commit.commit?.committer?.date||commit.commit?.author?.date):"コミット日時を取得できません";
+  const active=latest&&(latest.status==="in_progress"||latest.status==="queued");
+  const failed=latest?.conclusion==="failure";
+  const success=latest?.conclusion==="success";
+  $("publishState").textContent=success&&!zips.length?"反映処理完了":failed?"未反映":active?"処理中":zips.length?"アップロード済み":"待機中";
+  const steps=[];
+  if(zips.length||hasManifest)steps.push(stepState(0,"ok","ZIPのアップロード","GitHub上で差分ファイルを確認"));
+  else steps.push(stepState(0,success?"ok":"now","ZIPのアップロード",success?"前回の差分ファイルは処理済み":"ZIP待ち。receive画面から作成"));
+  if(active)steps.push(stepState(1,"now","差分の検証・適用","GitHub Actionsが実行中"));
+  else if(failed)steps.push(stepState(1,"ok","差分の検証・適用","差分適用までは成功。後続の保存処理で失敗"));
+  else if(success)steps.push(stepState(1,"ok","差分の検証・適用","最新のワークフローが成功"));
+  else steps.push(stepState(1,"now","差分の検証・適用","ワークフロー実行待ち"));
+  if(failed)steps.push(stepState(2,"bad","GitHubへの保存","直近のワークフローが失敗"));
+  else if(success)steps.push(stepState(2,"ok","GitHubへの保存","ワークフロー成功"));
+  else steps.push(stepState(2,active?"now":"wait","GitHubへの保存",active?"実行中":"未確認"));
+  if(success&&!zips.length)steps.push(stepState(3,"ok","公開サイトへの反映","Actions成功・ステージングZIPなし"));
+  else if(failed)steps.push(stepState(3,"bad","公開サイトへの反映","保存が失敗したため反映未完了"));
+  else steps.push(stepState(3,active?"now":"wait","公開サイトへの反映","完了確認待ち"));
+  $("steps").innerHTML=steps.join("");
+  setProgress(failed?50:success&&!zips.length?100:active?45:zips.length?20:0);
+  if(failed)$("alert").innerHTML='<div class="alert"><strong>最新処理に失敗があります</strong><div>GitHub Actions の詳細を開いて、失敗したステップとログを確認してください。</div>'+(latest.html_url?'<p><a href="'+esc(latest.html_url)+'" target="_blank" rel="noopener">失敗した実行ログを開く ↗</a></p>':'')+'</div>';
+  else if(active)$("alert").innerHTML='<div class="alert" style="border-color:var(--warn)"><strong style="color:var(--warn)">処理中</strong><div>完了するまでZIPを再アップロードしないでください。</div></div>';
+  $("history").innerHTML=list.length?list.map(r=>'<div class="run"><div><a href="'+esc(r.html_url)+'" target="_blank" rel="noopener">'+esc(r.name)+' · #'+esc(r.run_number)+' · '+esc(r.display_title||"実行")+'</a> '+pill(r.status==="in_progress"?"実行中":r.conclusion==="success"?"成功":r.conclusion==="failure"?"失敗":r.conclusion||r.status,r.conclusion==="failure"?"bad":r.conclusion==="success"?"ok":"warn")+'</div><div class="runmeta">'+fmt(r.created_at)+' · '+esc(r.event||"")+'</div></div>').join(""):"実行履歴はありません";
+  $("updated").textContent="最終確認："+fmt(new Date().toISOString());
+ }catch(e){
+  $("alert").innerHTML='<div class="alert"><strong>最新状態を取得できません</strong><div>'+esc(e.message||e)+'。しばらくして再試行してください。</div></div>';
+  $("latest").textContent="取得失敗";
+ }finally{busy=false;$("refresh").disabled=false}
+}
+$("refresh").addEventListener("click",refresh);
+refresh();setInterval(refresh,120000);
+})();
+</script></body></html>
