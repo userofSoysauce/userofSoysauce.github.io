@@ -112,9 +112,10 @@ jobs:
           print(f"Applied delta: {len(updated['folders'])} folders, {len(updated['files'])} files")
           with open(__import__("os").environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write("applied=true\n")
+          pathlib.Path("soysauce-storage/.delta-applied").touch()
           PY
       - name: Commit updated site data and clean staging files
-        if: steps.apply.outputs.applied == 'true'
+        if: steps.apply.outputs.applied == 'true' || hashFiles('soysauce-storage/.delta-applied') != ''
         run: |
           rm -f soysauce-storage/restore-delta.json soysauce-storage/restore-delta.part* soysauce-storage/restore-delta-upload-*.zip soysauce-storage/restore-delta-ready.txt
           if git diff --quiet; then
