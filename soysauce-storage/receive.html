@@ -19,7 +19,31 @@ function canon(v){if(v===null||typeof v!=="object")return JSON.stringify(v);if(A
 function diff(base,cur){const by={},ups=[],del=[],ids={};(base||[]).forEach(x=>{if(x&&x.id)by[x.id]=x});(cur||[]).forEach(x=>{if(!x||!x.id)return;ids[x.id]=1;if(!by[x.id]||canon(by[x.id])!==canon(x))ups.push(x)});(base||[]).forEach(x=>{if(x&&x.id&&!ids[x.id])del.push(x.id)});return{upserts:ups,deletes:del}}
 function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open(DB,1);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error||Error("IndexedDBを開けません"))})}
 async function readState(){const db=await openDB();try{return await new Promise((res,rej)=>{const tx=db.transaction(STORE,"readonly"),r=tx.objectStore(STORE).get(KEY);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error||Error("保存データを読めません"))})}finally{db.close()}}
-async function embedded(){const r=await fetch("./",{cache:"no-store"});if(!r.ok)throw Error("公開中データを取得できません");const h=await r.text(),m=h.match(/<script\s+type=["']application\/json["']\s+id=["']ss-embedded-state["']\s*>([\s\S]*?)<\/script>/i);if(!m)throw Error("公開データ領域が見つかりません");return JSON.parse(m[1])}
+async function embedded(){
+ const r=await fetch("./",{cache:"no-store"});
+ if(!r.ok)throw Error("公開中データを取得できません");
+ const h=await r.text(),m=h.match(/<script\s+type=["']application\/json["']\s+id=["']ss-embedded-state["']\s*>([\s\S]*?)<\/script>/i);
+ if(!m)throw Error("公開データ領域が見つかりません");
+ const data=JSON.parse(m[1]);
+ if(data&&data.__externalParts===true){
+  async function loadParts(paths,kind){
+   let out=[];
+   for(const path of paths||[]){
+    if(!new RegExp("^data/"+kind+"-[0-9]{3}-[a-f0-9]{16}\\.json$").test(path))throw Error("公開データのパスが不正です");
+    const part=await fetch(new URL(path,new URL("./",location.href)),{cache:"no-store"});
+    if(!part.ok)throw Error("公開データを読み込めません: "+path);
+    const value=await part.json();
+    if(!Array.isArray(value))throw Error("公開データの形式が不正です: "+path);
+    out=out.concat(value);
+   }
+   return out;
+  }
+  const folders=await loadParts(data.folderParts,"folders"),files=await loadParts(data.fileParts,"files");
+  if(folders.length!==data.folderCount||files.length!==data.fileCount)throw Error("公開データの件数が一致しません");
+  return{folders,files,settings:data.settings||{}};
+ }
+ return data;
+}
 function crc32(bytes){let c=0xffffffff;for(let i=0;i<bytes.length;i++){c^=bytes[i];for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0)}return(c^0xffffffff)>>>0}
 function u16(n){return new Uint8Array([n&255,(n>>>8)&255])}function u32(n){return new Uint8Array([n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255])}
 function join(arr){let n=arr.reduce((s,a)=>s+a.length,0),o=new Uint8Array(n),p=0;arr.forEach(a=>{o.set(a,p);p+=a.length});return o}
