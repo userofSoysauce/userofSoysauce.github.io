@@ -49,7 +49,7 @@ async function refresh(){
    get("/contents/soysauce-storage?ref=main"),
    get("/commits?path=soysauce-storage/index.html&per_page=1")
   ]);
-  const list=runs.workflow_runs||[],latest=list[0],names=(files||[]).map(x=>x.name);
+  const allRuns=runs.workflow_runs||[],list=allRuns.filter(r=>r.name==="Apply SoySauce embedded delta"),latest=list[0],latestPages=allRuns.find(r=>r.name==="pages build and deployment"),names=(files||[]).map(x=>x.name);
   const zips=names.filter(n=>/^restore-delta-upload-.*\.zip$/i.test(n));
   const hasManifest=names.includes("restore-delta.json"),parts=names.filter(n=>/^restore-delta\.part/i.test(n));
   const commit=Array.isArray(commits)?commits[0]:null;
@@ -60,11 +60,11 @@ async function refresh(){
   $("runTime").textContent=latest?fmt(latest.updated_at||latest.created_at):"実行履歴なし";
   $("latest").textContent=latest?(latest.status==="in_progress"?"実行中":latest.conclusion==="success"?"成功":latest.conclusion==="failure"?"失敗":latest.status==="queued"?"待機中":latest.status):"履歴なし";
   $("latestStatus").outerHTML=pill(latest?(latest.status==="in_progress"||latest.status==="queued"?"処理中":latest.conclusion==="success"?"完了":latest.conclusion==="failure"?"エラー":latest.conclusion||latest.status):"未確認",latest?.conclusion==="failure"?"bad":latest?.conclusion==="success"?"ok":"warn");
-  $("publishTime").textContent=commit?"最終コミット "+fmt(commit.commit?.committer?.date||commit.commit?.author?.date):"コミット日時を取得できません";
+  $("publishTime").textContent=latestPages?"Pages "+(latestPages.conclusion==="success"?"成功":latestPages.status==="in_progress"?"デプロイ中":latestPages.status==="queued"?"待機中":latestPages.conclusion||latestPages.status)+" · "+fmt(latestPages.updated_at||latestPages.created_at):commit?"最終コミット "+fmt(commit.commit?.committer?.date||commit.commit?.author?.date):"コミット日時を取得できません";
   const active=latest&&(latest.status==="in_progress"||latest.status==="queued");
   const failed=latest?.conclusion==="failure";
   const success=latest?.conclusion==="success";
-  $("publishState").textContent=success&&!zips.length?"反映処理完了":failed?"未反映":active?"処理中":zips.length?"アップロード済み":"待機中";
+  const pagesDone=latestPages?.conclusion==="success",pagesActive=latestPages&&(latestPages.status==="in_progress"||latestPages.status==="queued");\n  $("publishState").textContent=failed?"未反映":success&&pagesDone&&!zips.length?"公開確認済み":pagesActive?"デプロイ中":active?"処理中":zips.length?"アップロード済み":"待機中";
   const steps=[];
   if(zips.length||hasManifest)steps.push(stepState(0,"ok","ZIPのアップロード","GitHub上で差分ファイルを確認"));
   else steps.push(stepState(0,success?"ok":"now","ZIPのアップロード",success?"前回の差分ファイルは処理済み":"ZIP待ち。receive画面から作成"));
