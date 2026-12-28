@@ -98,7 +98,7 @@ new = r'''        var embeddedState = embeddedStateEl ? JSON.parse(embeddedState
            intact: DEFAULT_STATE is complete before loadState() runs. */
         if (embeddedState && embeddedState.__externalParts === true) {
           function readEmbeddedPart(path) {
-            if (!/^data\\/(folders|files)-[0-9]{3}-[a-f0-9]{16}\\.json$/.test(path)) {
+            if (!/^data\/(folders|files)-[0-9]{3}-[a-f0-9]{16}\.json$/.test(path)) {
               throw new Error("Invalid external state part path");
             }
             var request = new XMLHttpRequest();
