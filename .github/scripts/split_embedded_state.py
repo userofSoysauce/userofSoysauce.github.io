@@ -21,7 +21,7 @@ IMAGE_KEYS = {"icon", "cover", "src"}
 IMAGE_ARRAY_KEYS = {"images"}
 
 def is_image_url(value):
-    return isinstance(value, str) and value.startswith(("https://", "http://", "data:image/"))
+    return isinstance(value, str) and value.startswith(("https://", "http://"))
 
 def image_reference(url, image_refs, reverse_refs):
     ref = reverse_refs.get(url)
