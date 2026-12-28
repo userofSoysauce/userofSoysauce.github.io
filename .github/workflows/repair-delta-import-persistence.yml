@@ -1,0 +1,74 @@
+name: Repair SoySauce delta import persistence
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/repair-delta-import-persistence.yml'
+permissions:
+  contents: write
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Make delta import wait for durable storage
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("soysauce-storage/index.html")
+          s = p.read_text(encoding="utf-8")
+          old = """        if (!saveState()) throw new Error("保存に失敗しました。端末の空き容量を確認してください。");
+          updateAdminUI(); renderSiteHeader();
+          if (!$("#view-folder").hidden && currentFolderId && folderById(currentFolderId)) renderFolderDetail();
+          else { currentFolderId = null; $("#view-home").hidden = false; $("#view-folder").hidden = true; renderFolders($("#search-input").value); }
+"""
+          new = """        if (!saveState()) throw new Error("保存に失敗しました。端末の空き容量を確認してください。");
+          /* saveState mirrors localStorage synchronously but IndexedDB commits
+             asynchronously. Wait for the primary transaction and verify the
+             exact imported snapshot before reporting success or allowing the
+             caller to treat the import as complete. */
+          var importedSnapshot = serializeState();
+          return idbPutJSON(importedSnapshot).then(function (ok) {
+            if (!ok) throw new Error("端末内データベースへの保存に失敗しました。再読み込みせず、空き容量を確認してください。");
+            return idbGetJSON();
+          }).then(function (verified) {
+            if (verified !== importedSnapshot) throw new Error("保存内容の確認に失敗しました。再読み込みせず、もう一度お試しください。");
+            lastPersistedJSON = importedSnapshot;
+            updateAdminUI(); renderSiteHeader();
+            if (!$("#view-folder").hidden && currentFolderId && folderById(currentFolderId)) renderFolderDetail();
+            else { currentFolderId = null; $("#view-home").hidden = false; $("#view-folder").hidden = true; renderFolders($("#search-input").value); }
+          });
+"""
+          if s.count(old) != 1:
+              raise SystemExit(f"Expected one import-save block, found {s.count(old)}")
+          s = s.replace(old, new, 1)
+          old2 = """            applyImportedDelta(delta); toast("差分を取り込みました。");
+          } catch (err) { toast(err && err.message ? err.message : "差分の取り込みに失敗しました。", 5200); }
+"""
+          new2 = """            applyImportedDelta(delta).then(function () {
+              toast("差分を取り込み、端末への保存も確認しました。");
+            }).catch(function (err) {
+              toast(err && err.message ? err.message : "差分の取り込み・保存に失敗しました。", 5200);
+            });
+          } catch (err) { toast(err && err.message ? err.message : "差分の取り込みに失敗しました。", 5200); }
+"""
+          if s.count(old2) != 1:
+              raise SystemExit(f"Expected one import handler block, found {s.count(old2)}")
+          s = s.replace(old2, new2, 1)
+          p.write_text(s, encoding="utf-8")
+          print("Patched delta import to await and verify IndexedDB persistence.")
+          PY
+      - name: Commit repaired import flow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add soysauce-storage/index.html
+          if git diff --cached --quiet; then
+            echo "No changes needed; import flow is already patched."
+            exit 0
+          fi
+          git commit -m "Wait for durable storage after delta import"
+          git push origin main
