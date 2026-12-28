@@ -17,6 +17,17 @@ PATTERN = re.compile(
 def compact(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
+def hydrate_images(value, image_refs):
+    if isinstance(value, dict):
+        if set(value.keys()) == {"$ssImage"}:
+            ref = value["$ssImage"]
+            if ref not in image_refs:
+                raise SystemExit(f"Unknown existing image reference: {ref}")
+            return image_refs[ref]
+        return {key: hydrate_images(child, image_refs) for key, child in value.items()}
+    if isinstance(value, list):
+        return [hydrate_images(child, image_refs) for child in value]
+    return value
 def split_entries(kind, entries):
     chunks, current, current_size = [], [], 2
     for entry in entries:
@@ -71,6 +82,9 @@ if state.get("__externalParts") is True:
         files.extend(part)
     if len(folders) != state.get("folderCount") or len(files) != state.get("fileCount"):
         raise SystemExit("External state count mismatch; refusing to modify site")
+    previous_refs = state.get("imageRefs", {})
+    folders = hydrate_images(folders, previous_refs)
+    files = hydrate_images(files, previous_refs)
     state = {"folders": folders, "files": files, "settings": state.get("settings", {})}
 
 folder_parts = split_entries("folders", state["folders"])
