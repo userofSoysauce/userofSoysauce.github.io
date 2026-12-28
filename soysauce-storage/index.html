@@ -1359,21 +1359,6 @@
           if (externalFolders.length !== embeddedState.folderCount || externalFiles.length !== embeddedState.fileCount) {
             throw new Error("External state count mismatch; refusing incomplete public data");
           }
-          /* Resolve shared image URLs once; runtime data stays ordinary strings. */
-          var sharedImageRefs = embeddedState.imageRefs || {};
-          function hydrateSharedImages(value) {
-            if (Array.isArray(value)) return value.map(hydrateSharedImages);
-            if (value && typeof value === "object") {
-              if (Object.keys(value).length === 1 && typeof value.$ssImage === "string") {
-                if (!Object.prototype.hasOwnProperty.call(sharedImageRefs, value.$ssImage)) throw new Error("Unknown shared image reference: " + value.$ssImage);
-                return sharedImageRefs[value.$ssImage];
-              }
-              Object.keys(value).forEach(function (key) { value[key] = hydrateSharedImages(value[key]); });
-            }
-            return value;
-          }
-          externalFolders = hydrateSharedImages(externalFolders);
-          externalFiles = hydrateSharedImages(externalFiles);
           embeddedState = { folders: externalFolders, files: externalFiles, settings: embeddedState.settings || {} };
         }
         if (embeddedState && Array.isArray(embeddedState.folders) && Array.isArray(embeddedState.files) &&
