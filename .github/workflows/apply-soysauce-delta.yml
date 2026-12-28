@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'soysauce-storage/restore-delta-upload-*.zip'
+      - '.github/workflows/apply-soysauce-delta.yml'
 permissions:
   contents: write
 jobs:
