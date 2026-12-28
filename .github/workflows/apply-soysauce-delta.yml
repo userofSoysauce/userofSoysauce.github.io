@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'soysauce-storage/restore-delta-ready.txt'
+      - 'soysauce-storage/restore-delta-upload-*.zip'
 permissions:
   contents: write
 jobs:
@@ -22,6 +22,7 @@ jobs:
             for bundle in "${bundles[@]}"; do unzip -o "$bundle" -d .; done
           fi
       - name: Validate and apply delta
+        id: apply
         run: |
           python - <<'PY'
           import json, pathlib, re, sys
@@ -35,6 +36,12 @@ jobs:
               parts = manifest["parts"]
               if not isinstance(parts, list) or not parts:
                   raise SystemExit("Invalid delta parts manifest")
+              missing = [name for name in parts if not pathlib.Path(name).is_file()]
+              if missing:
+                  print(f"Waiting for remaining ZIP uploads: {len(missing)} part(s) missing.")
+                  with open(__import__("os").environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                      output.write("applied=false\\n")
+                  sys.exit(0)
               chunks = []
               for name in parts:
                   path = pathlib.PurePosixPath(name)
@@ -102,8 +109,11 @@ jobs:
           html = html[:match.start()] + match.group(1) + serialized + match.group(3) + html[match.end():]
           html_path.write_text(html, encoding="utf-8")
           print(f"Applied delta: {len(updated['folders'])} folders, {len(updated['files'])} files")
+          with open(__import__("os").environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("applied=true\\n")
           PY
       - name: Commit updated site data and clean staging files
+        if: steps.apply.outputs.applied == 'true'
         run: |
           rm -f soysauce-storage/restore-delta.json soysauce-storage/restore-delta.part* soysauce-storage/restore-delta-upload-*.zip soysauce-storage/restore-delta-ready.txt
           if git diff --quiet; then
