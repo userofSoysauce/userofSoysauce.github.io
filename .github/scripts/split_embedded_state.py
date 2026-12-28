@@ -82,7 +82,7 @@ match = PATTERN.search(html)
 if not match:
     raise SystemExit("Embedded state block not found; refusing to modify site")
 state = json.loads(match.group(2))
-if not isinstance(state, dict) or not isinstance(state.get("folders"), list) or not isinstance(state.get("files"), list):
+if not isinstance(state, dict) or (state.get("__externalParts") is not True and (not isinstance(state.get("folders"), list) or not isinstance(state.get("files"), list))):
     raise SystemExit("Embedded state shape is invalid; refusing to modify site")
 
 # Hydrate an earlier split snapshot before applying the next split.
