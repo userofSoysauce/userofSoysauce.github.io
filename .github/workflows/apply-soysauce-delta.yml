@@ -98,6 +98,7 @@ jobs:
           PY
       - name: Commit updated site data and clean staging files
         run: |
+          rm -f soysauce-storage/restore-delta.json soysauce-storage/restore-delta.part*
           if git diff --quiet; then
             echo "No site changes to commit."
             exit 0
