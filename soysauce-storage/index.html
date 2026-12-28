@@ -2004,7 +2004,7 @@
         var c = iconColorOf(item);
         if (c) return '<div class="reader-cover reader-cover-color" style="background-color:' + esc(c) + '" role="img" aria-label="' + esc(item.title || "") + 'のアイコン（色）"></div>';
         var src = iconOf(item);
-        return src ? '<div class="reader-cover"><img src="' + esc(src) + '" alt="' + esc(item.title) + 'のアイコン画像" /></div>' : "";
+        return src ? '<div class="reader-cover"><img src="' + esc(src) + '" alt="' + esc(item.title) + 'のアイコン画像" loading="lazy" decoding="async" /></div>' : "";
       }
       /* comments aligned with a gallery's images (galleries only; other
          items have no per-image comments and always get an empty list) */
