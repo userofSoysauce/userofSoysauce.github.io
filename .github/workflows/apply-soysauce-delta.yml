@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'soysauce-storage/restore-delta-upload-*.zip'
+      - 'restore-delta-upload-*.zip'
       - '.github/workflows/apply-soysauce-delta.yml'
       - '.github/scripts/split_embedded_state.py'
 permissions:
@@ -19,7 +20,7 @@ jobs:
       - name: Unpack uploaded delta bundle
         run: |
           shopt -s nullglob
-          bundles=(soysauce-storage/restore-delta-upload-*.zip)
+          bundles=(restore-delta-upload-*.zip soysauce-storage/restore-delta-upload-*.zip)
           if [ ${#bundles[@]} -gt 0 ]; then
             for bundle in "${bundles[@]}"; do unzip -o "$bundle" -d .; done
           fi
@@ -140,7 +141,7 @@ jobs:
       - name: Commit updated site data and clean staging files
         if: steps.apply.outputs.applied == 'true' || steps.split.outputs.changed == 'true' || hashFiles('soysauce-storage/.delta-applied') != ''
         run: |
-          rm -f soysauce-storage/restore-delta.json soysauce-storage/restore-delta.part* soysauce-storage/restore-delta-upload-*.zip soysauce-storage/restore-delta-ready.txt
+          rm -f restore-delta-upload-*.zip soysauce-storage/restore-delta.json soysauce-storage/restore-delta.part* soysauce-storage/restore-delta-upload-*.zip soysauce-storage/restore-delta-ready.txt
           if git diff --quiet; then
             echo "No site changes to commit."
             exit 0
