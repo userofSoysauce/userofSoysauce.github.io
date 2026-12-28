@@ -3,8 +3,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'soysauce-storage/restore-delta.json'
-      - 'soysauce-storage/restore-delta-upload-*.zip'
+      - 'soysauce-storage/restore-delta-ready.txt'
 permissions:
   contents: write
 jobs:
@@ -106,7 +105,7 @@ jobs:
           PY
       - name: Commit updated site data and clean staging files
         run: |
-          rm -f soysauce-storage/restore-delta.json soysauce-storage/restore-delta.part* soysauce-storage/restore-delta-upload-*.zip
+          rm -f soysauce-storage/restore-delta.json soysauce-storage/restore-delta.part* soysauce-storage/restore-delta-upload-*.zip soysauce-storage/restore-delta-ready.txt
           if git diff --quiet; then
             echo "No site changes to commit."
             exit 0
