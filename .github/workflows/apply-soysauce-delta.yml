@@ -69,6 +69,25 @@ jobs:
           state = json.loads(match.group(2))
           if not isinstance(state.get("folders"), list) or not isinstance(state.get("files"), list):
               raise SystemExit("Current embedded state is invalid")
+          if state.get("__externalParts") is True:
+              folders, files = [], []
+              for name in state.get("folderParts", []):
+                  path = pathlib.Path("soysauce-storage") / name
+                  if not path.is_file(): raise SystemExit(f"Missing external folder part: {name}")
+                  part = json.loads(path.read_text(encoding="utf-8"))
+                  if not isinstance(part, list): raise SystemExit(f"Invalid external folder part: {name}")
+                  folders.extend(part)
+              for name in state.get("fileParts", []):
+                  path = pathlib.Path("soysauce-storage") / name
+                  if not path.is_file(): raise SystemExit(f"Missing external file part: {name}")
+                  part = json.loads(path.read_text(encoding="utf-8"))
+                  if not isinstance(part, list): raise SystemExit(f"Invalid external file part: {name}")
+                  files.extend(part)
+              if len(folders) != state.get("folderCount") or len(files) != state.get("fileCount"):
+                  raise SystemExit("External state count mismatch")
+              state = {"folders": folders, "files": files, "settings": state.get("settings", {})}
+          if not isinstance(state.get("folders"), list) or not isinstance(state.get("files"), list):
+              raise SystemExit("Current embedded state is invalid")
           base = delta.get("base") or {}
           if base.get("folders") != len(state["folders"]) or base.get("files") != len(state["files"]):
               raise SystemExit("Delta base counts do not match embedded state; refusing to apply")
@@ -114,8 +133,13 @@ jobs:
               output.write("applied=true\n")
           pathlib.Path("soysauce-storage/.delta-applied").touch()
           PY
+      - name: Split public state into safe JSON parts
+        id: split
+        run: |
+          python .github/scripts/split_embedded_state.py
+          if ! git diff --quiet; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
       - name: Commit updated site data and clean staging files
-        if: steps.apply.outputs.applied == 'true' || hashFiles('soysauce-storage/.delta-applied') != ''
+        if: steps.apply.outputs.applied == 'true' || steps.split.outputs.changed == 'true' || hashFiles('soysauce-storage/.delta-applied') != ''
         run: |
           rm -f soysauce-storage/restore-delta.json soysauce-storage/restore-delta.part* soysauce-storage/restore-delta-upload-*.zip soysauce-storage/restore-delta-ready.txt
           if git diff --quiet; then
