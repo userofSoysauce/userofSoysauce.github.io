@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Split SoySauce.Storage's embedded JSON into small same-origin JSON assets."""
+from pathlib import Path
+import hashlib
+import json
+import re
+import sys
+
+ROOT = Path("soysauce-storage")
+HTML_PATH = ROOT / "index.html"
+MAX_BYTES = 38 * 1024 * 1024
+PATTERN = re.compile(
+    r'(<script type="application/json" id="ss-embedded-state">)(.*?)(</script>)',
+    re.DOTALL,
+)
+
+def compact(value):
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+
+def split_entries(kind, entries):
+    chunks, current, current_size = [], [], 2
+    for entry in entries:
+        raw = compact(entry)
+        size = len(raw.encode("utf-8")) + (1 if current else 0)
+        if size > MAX_BYTES:
+            raise SystemExit(f"Single {kind} entry exceeds safe chunk size; refusing to modify data")
+        if current and current_size + size > MAX_BYTES:
+            chunks.append(current)
+            current, current_size = [], 2
+        current.append(entry)
+        current_size += size
+    if current or not chunks:
+        chunks.append(current)
+    result = []
+    for index, chunk in enumerate(chunks):
+        payload = compact(chunk)
+        digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+        filename = f"data/{kind}-{index:03d}-{digest}.json"
+        path = ROOT / filename
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(payload, encoding="utf-8")
+        result.append(filename)
+    return result
+
+html = HTML_PATH.read_text(encoding="utf-8")
+match = PATTERN.search(html)
+if not match:
+    raise SystemExit("Embedded state block not found; refusing to modify site")
+state = json.loads(match.group(2))
+if not isinstance(state, dict) or not isinstance(state.get("folders"), list) or not isinstance(state.get("files"), list):
+    raise SystemExit("Embedded state shape is invalid; refusing to modify site")
+
+# If already externalised, verify every referenced part and exit safely.
+if state.get("__externalParts") is True:
+    for name in state.get("folderParts", []) + state.get("fileParts", []):
+        path = ROOT / name
+        if not path.is_file():
+            raise SystemExit(f"External state part missing: {name}")
+    print("Embedded state is already split; all referenced parts exist.")
+    sys.exit(0)
+
+folder_parts = split_entries("folders", state["folders"])
+file_parts = split_entries("files", state["files"])
+manifest = {
+    "__externalParts": True,
+    "folderParts": folder_parts,
+    "fileParts": file_parts,
+    "settings": state.get("settings", {}),
+    "folderCount": len(state["folders"]),
+    "fileCount": len(state["files"]),
+}
+replacement = match.group(1) + compact(manifest) + match.group(3)
+html = html[:match.start()] + replacement + html[match.end():]
+
+old = '        var embeddedState = embeddedStateEl ? JSON.parse(embeddedStateEl.textContent) : null;'
+new = r'''        var embeddedState = embeddedStateEl ? JSON.parse(embeddedStateEl.textContent) : null;
+        /* Large public snapshots are stored as same-origin JSON parts.
+           Synchronous reads keep the existing startup/persistence order
+           intact: DEFAULT_STATE is complete before loadState() runs. */
+        if (embeddedState && embeddedState.__externalParts === true) {
+          function readEmbeddedPart(path) {
+            if (!/^data\\/(folders|files)-[0-9]{3}-[a-f0-9]{16}\\.json$/.test(path)) {
+              throw new Error("Invalid external state part path");
+            }
+            var request = new XMLHttpRequest();
+            request.open("GET", new URL(path, document.baseURI).href, false);
+            request.send(null);
+            if (request.status < 200 || request.status >= 300) {
+              throw new Error("External state part could not be loaded: " + path);
+            }
+            var parsed = JSON.parse(request.responseText);
+            if (!Array.isArray(parsed)) throw new Error("Invalid external state part: " + path);
+            return parsed;
+          }
+          var externalFolders = [], externalFiles = [];
+          (embeddedState.folderParts || []).forEach(function (path) {
+            externalFolders = externalFolders.concat(readEmbeddedPart(path));
+          });
+          (embeddedState.fileParts || []).forEach(function (path) {
+            externalFiles = externalFiles.concat(readEmbeddedPart(path));
+          });
+          if (externalFolders.length !== embeddedState.folderCount || externalFiles.length !== embeddedState.fileCount) {
+            throw new Error("External state count mismatch; refusing incomplete public data");
+          }
+          embeddedState = {
+            folders: externalFolders,
+            files: externalFiles,
+            settings: embeddedState.settings || {}
+          };
+        }'''
+if html.count(old) != 1:
+    raise SystemExit(f"Runtime loader anchor count was {html.count(old)}, expected 1")
+html = html.replace(old, new, 1)
+HTML_PATH.write_text(html, encoding="utf-8")
+print(f"Externalised state: {len(folder_parts)} folder part(s), {len(file_parts)} file part(s), {len(state['folders'])} folders, {len(state['files'])} files.")
