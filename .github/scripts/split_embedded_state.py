@@ -17,6 +17,30 @@ PATTERN = re.compile(
 def compact(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
+IMAGE_KEYS = {"icon", "cover", "src"}
+IMAGE_ARRAY_KEYS = {"images"}
+
+def is_image_url(value):
+    return isinstance(value, str) and value.startswith(("https://", "http://", "data:image/"))
+
+def image_reference(url, image_refs, reverse_refs):
+    ref = reverse_refs.get(url)
+    if ref is None:
+        ref = "i" + str(len(image_refs))
+        reverse_refs[url] = ref
+        image_refs[ref] = url
+    return {"$ssImage": ref}
+
+def externalise_images(value, image_refs, reverse_refs, parent_key=None):
+    if isinstance(value, dict):
+        return {key: externalise_images(child, image_refs, reverse_refs, key) for key, child in value.items()}
+    if isinstance(value, list):
+        if parent_key in IMAGE_ARRAY_KEYS:
+            return [image_reference(item, image_refs, reverse_refs) if is_image_url(item) else externalise_images(item, image_refs, reverse_refs) for item in value]
+        return [externalise_images(item, image_refs, reverse_refs) for item in value]
+    if parent_key in IMAGE_KEYS and is_image_url(value):
+        return image_reference(value, image_refs, reverse_refs)
+    return value
 def split_entries(kind, entries):
     chunks, current, current_size = [], [], 2
     for entry in entries:
@@ -73,8 +97,12 @@ if state.get("__externalParts") is True:
         raise SystemExit("External state count mismatch; refusing to modify site")
     state = {"folders": folders, "files": files, "settings": state.get("settings", {})}
 
-folder_parts = split_entries("folders", state["folders"])
-file_parts = split_entries("files", state["files"])
+image_refs = {}
+reverse_image_refs = {}
+folders_compact = externalise_images(state["folders"], image_refs, reverse_image_refs)
+files_compact = externalise_images(state["files"], image_refs, reverse_image_refs)
+folder_parts = split_entries("folders", folders_compact)
+file_parts = split_entries("files", files_compact)
 manifest = {
     "__externalParts": True,
     "folderParts": folder_parts,
@@ -82,6 +110,7 @@ manifest = {
     "settings": state.get("settings", {}),
     "folderCount": len(state["folders"]),
     "fileCount": len(state["files"]),
+    "imageRefs": image_refs,
 }
 replacement = match.group(1) + compact(manifest) + match.group(3)
 html = html[:match.start()] + replacement + html[match.end():]
