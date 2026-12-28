@@ -5,6 +5,7 @@ on:
     paths:
       - 'soysauce-storage/restore-delta-upload-*.zip'
       - '.github/workflows/apply-soysauce-delta.yml'
+      - '.github/scripts/split_embedded_state.py'
 permissions:
   contents: write
 jobs:
