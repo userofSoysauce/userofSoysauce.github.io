@@ -24,6 +24,36 @@ jobs:
               sys.exit(0)
           html_path = pathlib.Path("soysauce-storage/index.html")
           html = html_path.read_text(encoding="utf-8")
+          old_save = """        if (!saveState()) throw new Error("保存に失敗しました。端末の空き容量を確認してください。");
+                  updateAdminUI(); renderSiteHeader();
+                  if (!$("#view-folder").hidden && currentFolderId && folderById(currentFolderId)) renderFolderDetail();
+                  else { currentFolderId = null; $("#view-home").hidden = false; $("#view-folder").hidden = true; renderFolders($("#search-input").value); }"""
+          new_save = """        var savedJSON = serializeState();
+                  if (!saveState()) throw new Error("保存に失敗しました。端末の空き容量を確認してください。");
+                  return idbPutJSON(savedJSON).then(function (ok) {
+                    if (ok) {
+                      return idbGetJSON().then(function (check) {
+                        if (check !== savedJSON) throw new Error("保存内容の確認に失敗しました。もう一度取り込んでください。");
+                        lastPersistedJSON = savedJSON;
+                      });
+                    }
+                    var localSaved = false;
+                    try { localSaved = window.localStorage.getItem(STORAGE_KEY) === savedJSON; } catch (e) {}
+                    if (!localSaved) throw new Error("端末への保存を確認できませんでした。空き容量を確認してください。");
+                  }).then(function () {
+                    updateAdminUI(); renderSiteHeader();
+                    if (!$("#view-folder").hidden && currentFolderId && folderById(currentFolderId)) renderFolderDetail();
+                    else { currentFolderId = null; $("#view-home").hidden = false; $("#view-folder").hidden = true; renderFolders($("#search-input").value); }
+                  });"""
+          if old_save not in html:
+              raise SystemExit("Delta import persistence code not found; refusing unsafe patch")
+          html = html.replace(old_save, new_save, 1)
+          old_call = '            applyImportedDelta(delta); toast("差分を取り込みました。");'
+          new_call = '            applyImportedDelta(delta).then(function () { toast("差分を取り込みました。"); }).catch(function (err) { toast(err && err.message ? err.message : "差分の保存に失敗しました。", 5200); });'
+          if old_call not in html:
+              raise SystemExit("Delta import success handler not found; refusing unsafe patch")
+          html = html.replace(old_call, new_call, 1)
+          print("Patched delta import to verify IndexedDB/localStorage persistence before success.")
           manifest = json.loads(delta_path.read_text(encoding="utf-8"))
           if "parts" in manifest:
               delta_text = "".join(pathlib.Path(p).read_text(encoding="utf-8") for p in manifest["parts"])
