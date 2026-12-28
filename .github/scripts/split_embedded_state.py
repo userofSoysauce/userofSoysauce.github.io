@@ -50,14 +50,28 @@ state = json.loads(match.group(2))
 if not isinstance(state, dict) or not isinstance(state.get("folders"), list) or not isinstance(state.get("files"), list):
     raise SystemExit("Embedded state shape is invalid; refusing to modify site")
 
-# If already externalised, verify every referenced part and exit safely.
+# Hydrate an earlier split snapshot before applying the next split.
 if state.get("__externalParts") is True:
-    for name in state.get("folderParts", []) + state.get("fileParts", []):
+    folders, files = [], []
+    for name in state.get("folderParts", []):
         path = ROOT / name
         if not path.is_file():
             raise SystemExit(f"External state part missing: {name}")
-    print("Embedded state is already split; all referenced parts exist.")
-    sys.exit(0)
+        part = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(part, list):
+            raise SystemExit(f"Invalid external state part: {name}")
+        folders.extend(part)
+    for name in state.get("fileParts", []):
+        path = ROOT / name
+        if not path.is_file():
+            raise SystemExit(f"External state part missing: {name}")
+        part = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(part, list):
+            raise SystemExit(f"Invalid external state part: {name}")
+        files.extend(part)
+    if len(folders) != state.get("folderCount") or len(files) != state.get("fileCount"):
+        raise SystemExit("External state count mismatch; refusing to modify site")
+    state = {"folders": folders, "files": files, "settings": state.get("settings", {})}
 
 folder_parts = split_entries("folders", state["folders"])
 file_parts = split_entries("files", state["files"])
@@ -71,6 +85,11 @@ manifest = {
 }
 replacement = match.group(1) + compact(manifest) + match.group(3)
 html = html[:match.start()] + replacement + html[match.end():]
+keep = set(folder_parts + file_parts)
+for old_path in (ROOT / "data").glob("*.json"):
+    relative = old_path.relative_to(ROOT).as_posix()
+    if relative not in keep:
+        old_path.unlink()
 
 old = '        var embeddedState = embeddedStateEl ? JSON.parse(embeddedStateEl.textContent) : null;'
 new = r'''        var embeddedState = embeddedStateEl ? JSON.parse(embeddedStateEl.textContent) : null;
