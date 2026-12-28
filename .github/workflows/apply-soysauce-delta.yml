@@ -68,8 +68,6 @@ jobs:
           if not match:
               raise SystemExit("Embedded state block not found")
           state = json.loads(match.group(2))
-          if not isinstance(state.get("folders"), list) or not isinstance(state.get("files"), list):
-              raise SystemExit("Current embedded state is invalid")
           if state.get("__externalParts") is True:
               folders, files = [], []
               for name in state.get("folderParts", []):
