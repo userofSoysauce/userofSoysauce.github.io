@@ -64,7 +64,8 @@ async function refresh(){
   const active=latest&&(latest.status==="in_progress"||latest.status==="queued");
   const failed=latest?.conclusion==="failure";
   const success=latest?.conclusion==="success";
-  const pagesDone=latestPages?.conclusion==="success",pagesActive=latestPages&&(latestPages.status==="in_progress"||latestPages.status==="queued");\n  $("publishState").textContent=failed?"未反映":success&&pagesDone&&!zips.length?"公開確認済み":pagesActive?"デプロイ中":active?"処理中":zips.length?"アップロード済み":"待機中";
+  const pagesDone=latestPages?.conclusion==="success",pagesActive=latestPages&&(latestPages.status==="in_progress"||latestPages.status==="queued");
+  $("publishState").textContent=failed?"未反映":success&&pagesDone&&!zips.length?"公開確認済み":pagesActive?"デプロイ中":active?"処理中":zips.length?"アップロード済み":"待機中";
   const steps=[];
   if(zips.length||hasManifest)steps.push(stepState(0,"ok","ZIPのアップロード","GitHub上で差分ファイルを確認"));
   else steps.push(stepState(0,success?"ok":"now","ZIPのアップロード",success?"前回の差分ファイルは処理済み":"ZIP待ち。receive画面から作成"));
