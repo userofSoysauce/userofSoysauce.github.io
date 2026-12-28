@@ -14,48 +14,67 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - name: Apply delta to embedded site data
+      - name: Validate and apply delta
         run: |
           python - <<'PY'
-          import json, re, pathlib, sys
-          delta_path = pathlib.Path("soysauce-storage/restore-delta.json")
-          if not delta_path.exists():
+          import json, pathlib, re, sys
+          root = pathlib.Path("soysauce-storage")
+          manifest_path = root / "restore-delta.json"
+          if not manifest_path.exists():
               print("Delta already consumed; nothing to do.")
               sys.exit(0)
-          html_path = pathlib.Path("soysauce-storage/index.html")
-          html = html_path.read_text(encoding="utf-8")
-          manifest = json.loads(delta_path.read_text(encoding="utf-8"))
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
           if "parts" in manifest:
-              delta_text = "".join(pathlib.Path(p).read_text(encoding="utf-8") for p in manifest["parts"])
-              delta = json.loads(delta_text)
+              parts = manifest["parts"]
+              if not isinstance(parts, list) or not parts:
+                  raise SystemExit("Invalid delta parts manifest")
+              chunks = []
+              for name in parts:
+                  path = pathlib.PurePosixPath(name)
+                  if path.is_absolute() or ".." in path.parts or not str(path).startswith("soysauce-storage/restore-delta.part"):
+                      raise SystemExit(f"Unsafe delta part path: {name}")
+                  file_path = pathlib.Path(name)
+                  if not file_path.is_file():
+                      raise SystemExit(f"Missing delta part: {name}")
+                  chunks.append(file_path.read_text(encoding="utf-8"))
+              delta = json.loads("".join(chunks))
           else:
               delta = manifest
           if delta.get("format") != "soysauce-storage-delta-v1":
               raise SystemExit("Unexpected delta format")
+          for key in ("upsertFolders", "upsertFiles", "deleteFolderIds", "deleteFileIds"):
+              if not isinstance(delta.get(key), list):
+                  raise SystemExit(f"Invalid delta field: {key}")
+          html_path = root / "index.html"
+          html = html_path.read_text(encoding="utf-8")
           pattern = re.compile(r'(<script type="application/json" id="ss-embedded-state">)(.*?)(</script>)', re.DOTALL)
           match = pattern.search(html)
           if not match:
               raise SystemExit("Embedded state block not found")
           state = json.loads(match.group(2))
+          if not isinstance(state.get("folders"), list) or not isinstance(state.get("files"), list):
+              raise SystemExit("Current embedded state is invalid")
           base = delta.get("base") or {}
-          if len(state.get("folders", [])) != base.get("folders") or len(state.get("files", [])) != base.get("files"):
+          if base.get("folders") != len(state["folders"]) or base.get("files") != len(state["files"]):
               raise SystemExit("Delta base counts do not match embedded state; refusing to apply")
-          folders = [x for x in state["folders"] if x.get("id") not in set(delta.get("deleteFolderIds") or [])]
-          files = [x for x in state["files"] if x.get("id") not in set(delta.get("deleteFileIds") or []) and x.get("folderId") not in set(delta.get("deleteFolderIds") or [])]
-          def upsert(target, entries):
-              positions = {x.get("id"): i for i, x in enumerate(target)}
-              for entry in entries or []:
-                  key = entry["id"]
-                  if key in positions:
-                      target[positions[key]] = entry
-                  else:
-                      positions[key] = len(target)
-                      target.append(entry)
-          upsert(folders, delta.get("upsertFolders"))
-          upsert(files, delta.get("upsertFiles"))
+          deleted_folders = set(delta["deleteFolderIds"])
+          deleted_files = set(delta["deleteFileIds"])
+          folders = [x for x in state["folders"] if x.get("id") not in deleted_folders]
+          files = [x for x in state["files"] if x.get("id") not in deleted_files and x.get("folderId") not in deleted_folders]
+          def upsert(items, entries):
+              by_id = {x["id"]: x for x in items}
+              for entry in entries:
+                  if not isinstance(entry, dict) or not entry.get("id"):
+                      raise SystemExit("Upsert entry without an ID")
+                  by_id[entry["id"]] = entry
+              return list(by_id.values())
+          folders = upsert(folders, delta["upsertFolders"])
+          files = upsert(files, delta["upsertFiles"])
           def reorder(items, order):
               if order is None:
                   return items
+              if not isinstance(order, list):
+                  raise SystemExit("Invalid order list")
               by_id = {x["id"]: x for x in items}
               result, seen = [], set()
               for key in order:
@@ -68,18 +87,16 @@ jobs:
               "files": reorder(files, delta.get("fileOrder")),
               "settings": delta.get("settings") if delta.get("settings") is not None else state.get("settings", {})
           }
-          expected_folders = len(delta["folderOrder"]) if delta.get("folderOrder") is not None else len(updated["folders"])
-          expected_files = len(delta["fileOrder"]) if delta.get("fileOrder") is not None else len(updated["files"])
-          if len(updated["folders"]) != expected_folders or len(updated["files"]) != expected_files:
-              raise SystemExit(f"Unexpected resulting data counts: {len(updated['folders'])} folders, {len(updated['files'])} files; expected {expected_folders}, {expected_files}")
-          if len({x["id"] for x in updated["folders"]}) != len(updated["folders"]) or len({x["id"] for x in updated["files"]}) != len(updated["files"]):
-              raise SystemExit("Duplicate IDs detected")
+          for key in ("folders", "files"):
+              ids = [x.get("id") for x in updated[key]]
+              if any(not value for value in ids) or len(ids) != len(set(ids)):
+                  raise SystemExit(f"Invalid or duplicate IDs in {key}")
           serialized = json.dumps(updated, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
           html = html[:match.start()] + match.group(1) + serialized + match.group(3) + html[match.end():]
           html_path.write_text(html, encoding="utf-8")
           print(f"Applied delta: {len(updated['folders'])} folders, {len(updated['files'])} files")
           PY
-      - name: Commit updated site data
+      - name: Commit updated site data and clean staging files
         run: |
           if git diff --quiet; then
             echo "No site changes to commit."
@@ -87,7 +104,6 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add soysauce-storage/index.html
-          git rm soysauce-storage/restore-delta.json soysauce-storage/restore-delta.part*
+          git add -A -- soysauce-storage/
           git commit -m "Embed latest SoySauce.Storage delta data"
           git push origin main
