@@ -71,9 +71,6 @@ if state.get("__externalParts") is True:
         files.extend(part)
     if len(folders) != state.get("folderCount") or len(files) != state.get("fileCount"):
         raise SystemExit("External state count mismatch; refusing to modify site")
-    previous_refs = state.get("imageRefs", {})
-    folders = hydrate_images(folders, previous_refs)
-    files = hydrate_images(files, previous_refs)
     state = {"folders": folders, "files": files, "settings": state.get("settings", {})}
 
 folder_parts = split_entries("folders", state["folders"])
