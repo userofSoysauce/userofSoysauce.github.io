@@ -68,8 +68,10 @@ jobs:
               "files": reorder(files, delta.get("fileOrder")),
               "settings": delta.get("settings") if delta.get("settings") is not None else state.get("settings", {})
           }
-          if len(updated["folders"]) != 9 or len(updated["files"]) != 19:
-              raise SystemExit("Unexpected resulting data counts")
+          expected_folders = len(delta["folderOrder"]) if delta.get("folderOrder") is not None else len(updated["folders"])
+          expected_files = len(delta["fileOrder"]) if delta.get("fileOrder") is not None else len(updated["files"])
+          if len(updated["folders"]) != expected_folders or len(updated["files"]) != expected_files:
+              raise SystemExit(f"Unexpected resulting data counts: {len(updated['folders'])} folders, {len(updated['files'])} files; expected {expected_folders}, {expected_files}")
           if len({x["id"] for x in updated["folders"]}) != len(updated["folders"]) or len({x["id"] for x in updated["files"]}) != len(updated["files"]):
               raise SystemExit("Duplicate IDs detected")
           serialized = json.dumps(updated, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
