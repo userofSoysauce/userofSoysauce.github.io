@@ -40,7 +40,7 @@ jobs:
               if missing:
                   print(f"Waiting for remaining ZIP uploads: {len(missing)} part(s) missing.")
                   with open(__import__("os").environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-                      output.write("applied=false\\n")
+                      output.write("applied=false\n")
                   sys.exit(0)
               chunks = []
               for name in parts:
@@ -110,7 +110,7 @@ jobs:
           html_path.write_text(html, encoding="utf-8")
           print(f"Applied delta: {len(updated['folders'])} folders, {len(updated['files'])} files")
           with open(__import__("os").environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("applied=true\\n")
+              output.write("applied=true\n")
           PY
       - name: Commit updated site data and clean staging files
         if: steps.apply.outputs.applied == 'true'
