@@ -1216,7 +1216,7 @@
          the content is visible to everyone, not only on the device
          where it was edited. Saved state on a device always wins
          over this built-in copy. -->
-    <script type="application/json" id="ss-embedded-state">{"__externalParts":true,"folderParts":["data/folders-000-3dd8dd1cf2b6fc3c.json"],"fileParts":["data/files-000-f5e59ef96d574be4.json","data/files-001-8971b22483c27272.json"],"settings":{"protect":true,"showDates":true,"siteTitle":"醤油貯蔵庫","siteLead":"ガイドラインやプロットの情報などを置いています！\n随時更新中🏇💨"},"folderCount":15,"fileCount":29}</script>
+    <script type="application/json" id="ss-embedded-state">{"__externalParts":true,"folderParts":["data/folders-000-3dd8dd1cf2b6fc3c.json"],"fileParts":["data/files-000-e860498f7d838e5e.json","data/files-001-ec5c957424d549c3.json"],"settings":{"protect":true,"showDates":true,"siteTitle":"醤油貯蔵庫","siteLead":"ガイドラインやプロットの情報などを置いています！\n随時更新中🏇💨"},"folderCount":15,"fileCount":29}</script>
     <script>
       "use strict";
       /* ================= state (in-memory; starts from the sample below) ================= */
@@ -1263,6 +1263,40 @@
       try {
         var embeddedStateEl = document.getElementById("ss-embedded-state");
         var embeddedState = embeddedStateEl ? JSON.parse(embeddedStateEl.textContent) : null;
+        /* Large public snapshots are stored as same-origin JSON parts.
+           Synchronous reads keep the existing startup/persistence order
+           intact: DEFAULT_STATE is complete before loadState() runs. */
+        if (embeddedState && embeddedState.__externalParts === true) {
+          function readEmbeddedPart(path) {
+            if (!/^data\/(folders|files)-[0-9]{3}-[a-f0-9]{16}\.json$/.test(path)) {
+              throw new Error("Invalid external state part path");
+            }
+            var request = new XMLHttpRequest();
+            request.open("GET", new URL(path, document.baseURI).href, false);
+            request.send(null);
+            if (request.status < 200 || request.status >= 300) {
+              throw new Error("External state part could not be loaded: " + path);
+            }
+            var parsed = JSON.parse(request.responseText);
+            if (!Array.isArray(parsed)) throw new Error("Invalid external state part: " + path);
+            return parsed;
+          }
+          var externalFolders = [], externalFiles = [];
+          (embeddedState.folderParts || []).forEach(function (path) {
+            externalFolders = externalFolders.concat(readEmbeddedPart(path));
+          });
+          (embeddedState.fileParts || []).forEach(function (path) {
+            externalFiles = externalFiles.concat(readEmbeddedPart(path));
+          });
+          if (externalFolders.length !== embeddedState.folderCount || externalFiles.length !== embeddedState.fileCount) {
+            throw new Error("External state count mismatch; refusing incomplete public data");
+          }
+          embeddedState = {
+            folders: externalFolders,
+            files: externalFiles,
+            settings: embeddedState.settings || {}
+          };
+        }
         /* Large public snapshots are stored as same-origin JSON parts.
            Synchronous reads keep the existing startup/persistence order
            intact: DEFAULT_STATE is complete before loadState() runs. */
