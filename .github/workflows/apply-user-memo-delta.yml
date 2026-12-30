@@ -116,13 +116,13 @@ jobs:
           import pathlib, re, os
           path = pathlib.Path("user-memo/index.html")
           html = path.read_text(encoding="utf-8")
-          pattern = re.compile(r'--pattern:\\s*url\\("data:image/svg\\+xml,[\\s\\S]*?"\\);')
+          pattern = re.compile(r'--pattern: url\("data:image/svg\+xml,[\s\S]*?"\);')
           html, count = pattern.subn('--pattern: url("assets/horseshoe-lattice.svg");', html)
           if count != 2:
               raise SystemExit(f"Expected 2 background patterns, found {count}; refusing to modify page")
           path.write_text(html, encoding="utf-8")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write("changed=true\\n")
+              out.write("changed=true\n")
           PY
       - name: Commit updated User Memo and clean staging files
         if: steps.apply.outputs.applied == 'true' || steps.background.outputs.changed == 'true'
