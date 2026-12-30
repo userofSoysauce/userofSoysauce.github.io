@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>User Memo｜差分ZIP書き出し</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;color-scheme:light dark;--bg:#eef0ee;--card:#fff;--ink:#202520;--muted:#687168;--line:#cbd2cb;--accent:#9c1f26;--ok:#287344}
+@media(prefers-color-scheme:dark){:root{--bg:#101312;--card:#1b211d;--ink:#edf0ea;--muted:#a1aaa0;--line:#3b453c;--accent:#df6268;--ok:#80c994}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);line-height:1.65}.wrap{max-width:760px;margin:auto;padding:26px 16px 60px}h1{font-size:1.8rem;margin:0}.sub,.hint{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px}button,a.btn{font:inherit;display:block;width:100%;border-radius:8px;border:0;padding:12px;background:var(--accent);color:white;font-weight:700;text-align:center;text-decoration:none;margin-top:12px;cursor:pointer}button:disabled{opacity:.5}.status{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border-radius:8px;background:var(--bg);margin-top:12px}.file{padding:10px;border:1px solid var(--line);border-radius:8px;margin-top:10px}.muted{color:var(--muted);font-size:.92rem}
+</style></head><body><main class="wrap">
+<h1>User Memo</h1><div class="sub">変更点をZIPで書き出す</div>
+<section class="card"><p>この端末に保存されている変更点を、GitHubへ渡せるZIPにまとめます。ZIPは1個あたり25MB未満に分割されます。変更がない場合はファイルを作りません。</p>
+<button id="make">変更点をZIPにする</button><div id="status" class="status">準備完了。User Memoを編集した端末で実行してください。</div><div id="files"></div></section>
+<section class="card"><strong>GitHubへ渡す</strong><ol><li>上で作成したZIPをすべてダウンロード。</li><li>下のGitHub画面を開き、<code>user-memo</code> フォルダにZIPをすべてアップロードしてCommit。</li><li>3つ以上に分かれた場合も、全部アップロードしてから完了。自動で取り込み・公開されます。</li></ol><a class="btn" href="https://github.com/userofSoysauce/userofSoysauce.github.io/tree/main/user-memo" target="_blank" rel="noopener">GitHubの保存先を開く</a><p class="muted">ZIPのファイル名は変更しないでください。アップロード中は同じ差分のZIPを重複登録しないでください。</p></section>
+<p><a href="./">← User Memoへ戻る</a></p>
+</main>
+<script>
+(()=>{"use strict";
+const $=id=>document.getElementById(id), DB="user-memo-db-v1", STORE="kv", KEY="state-v1", LIMIT=24*1024*1024, CHUNK=400*1024;
+function status(s){$("status").textContent=s}
+function canon(v){if(v===null||typeof v!=="object")return JSON.stringify(v);if(Array.isArray(v))return "["+v.map(canon).join(",")+"]";return "{"+Object.keys(v).filter(k=>typeof v[k]!=="undefined").sort().map(k=>JSON.stringify(k)+":"+canon(v[k])).join(",")+"}"}
+function diff(base,cur){const by={},ups=[],del=[],ids={};(base||[]).forEach(x=>{if(x&&x.id)by[x.id]=x});(cur||[]).forEach(x=>{if(!x||!x.id)return;ids[x.id]=1;if(!by[x.id]||canon(by[x.id])!==canon(x))ups.push(x)});(base||[]).forEach(x=>{if(x&&x.id&&!ids[x.id])del.push(x.id)});return{upserts:ups,deletes:del}}
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open(DB,1);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error||Error("IndexedDBを開けません"))})}
+async function readState(){const db=await openDB();try{return await new Promise((res,rej)=>{const tx=db.transaction(STORE,"readonly"),r=tx.objectStore(STORE).get(KEY);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error||Error("保存データを読めません"))})}finally{db.close()}}
+async function embedded(){
+ const r=await fetch("./",{cache:"no-store"});
+ if(!r.ok)throw Error("公開中データを取得できません");
+ const h=await r.text(),m=h.match(/<script\s+type=["']application\/json["']\s+id=["']um-embedded-state["']\s*>([\s\S]*?)<\/script>/i);
+ if(!m)throw Error("公開データ領域が見つかりません");
+ const data=JSON.parse(m[1]);
+ if(data&&data.__externalParts===true){
+  async function loadParts(paths,kind){
+   let out=[];
+   for(const path of paths||[]){
+    if(!new RegExp("^data/"+kind+"-[0-9]{3}-[a-f0-9]{16}\\.json$").test(path))throw Error("公開データのパスが不正です");
+    const part=await fetch(new URL(path,new URL("./",location.href)),{cache:"no-store"});
+    if(!part.ok)throw Error("公開データを読み込めません: "+path);
+    const value=await part.json();
+    if(!Array.isArray(value))throw Error("公開データの形式が不正です: "+path);
+    out=out.concat(value);
+   }
+   return out;
+  }
+  const folders=await loadParts(data.folderParts,"folders"),files=await loadParts(data.fileParts,"files");
+  if(folders.length!==data.folderCount||files.length!==data.fileCount)throw Error("公開データの件数が一致しません");
+  return{folders,files,settings:data.settings||{}};
+ }
+ return data;
+}
+function crc32(bytes){let c=0xffffffff;for(let i=0;i<bytes.length;i++){c^=bytes[i];for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0)}return(c^0xffffffff)>>>0}
+function u16(n){return new Uint8Array([n&255,(n>>>8)&255])}function u32(n){return new Uint8Array([n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255])}
+function join(arr){let n=arr.reduce((s,a)=>s+a.length,0),o=new Uint8Array(n),p=0;arr.forEach(a=>{o.set(a,p);p+=a.length});return o}
+function zip(files){const enc=new TextEncoder(),locals=[],centrals=[];let offset=0;files.forEach(f=>{const name=enc.encode(f.name),data=typeof f.data==="string"?enc.encode(f.data):f.data,crc=crc32(data);const local=join([u32(0x04034b50),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0),name,data]);locals.push(local);const central=join([u32(0x02014b50),u16(20),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset),name]);centrals.push(central);offset+=local.length});const cd=join(centrals),body=join(locals),end=join([u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(cd.length),u32(body.length),u16(0)]);return new Blob([body,cd,end],{type:"application/zip"})}
+function download(blob,name){const url=URL.createObjectURL(blob),div=document.createElement("div"),a=document.createElement("a");div.className="file";a.href=url;a.download=name;a.textContent="⬇ "+name+" — "+(blob.size/1048576).toFixed(2)+" MB";a.style.display="block";a.style.padding="8px";a.style.fontWeight="700";div.appendChild(a);$("files").appendChild(div)}
+async function make(){const btn=$("make");btn.disabled=true;$("files").innerHTML="";try{status("端末内の保存データを確認しています…");const raw=await readState();if(typeof raw!=="string")throw Error("この端末に保存済みデータがありません。User Memoを開いてデータの読み込みが完了してから実行してください。");const current=JSON.parse(raw),base=await embedded();if(!current||!Array.isArray(current.folders)||!Array.isArray(current.files)||!base||!Array.isArray(base.folders)||!Array.isArray(base.files))throw Error("データ形式を確認できません");const f=diff(base.folders,current.folders),x=diff(base.files,current.files),fo=current.folders.map(v=>v.id),xo=current.files.map(v=>v.id),order=canon(fo)!==canon(base.folders.map(v=>v.id))||canon(xo)!==canon(base.files.map(v=>v.id)),settings=canon(base.settings||{})!==canon(current.settings||{});if(!f.upserts.length&&!f.deletes.length&&!x.upserts.length&&!x.deletes.length&&!order&&!settings){status("変更はありません。ZIPは作成されませんでした。");return}
+const delta={format:"user-memo-delta-v1",howto:"この差分を公開中の埋め込みデータに適用する。",base:{folders:base.folders.length,files:base.files.length},settings:settings?current.settings:null,upsertFolders:f.upserts,upsertFiles:x.upserts,deleteFolderIds:f.deletes,deleteFileIds:x.deletes,folderOrder:order?fo:null,fileOrder:order?xo:null};
+const json=JSON.stringify(delta,null,2),chunks=[];for(let i=0;i<json.length;){let end=Math.min(i+CHUNK,json.length);if(end<json.length){const code=json.charCodeAt(end-1);if(code>=0xD800&&code<=0xDBFF)end--;}chunks.push(json.slice(i,end));i=end;}const names=chunks.map((_,i)=>"user-memo/restore-delta.part"+String(i+1).padStart(3,"0"));const manifest=JSON.stringify({parts:names});const all=[{name:"user-memo/restore-delta.json",data:manifest},...chunks.map((v,i)=>({name:names[i],data:v}))];let bundles=[],cur=[],size=0;for(const file of all){const n=new TextEncoder().encode(file.data).length+file.name.length+128;if(cur.length&&size+n>LIMIT){bundles.push(cur);cur=[];size=0}cur.push(file);size+=n}if(cur.length)bundles.push(cur);status("ZIPを作成しています… ("+chunks.length+"パート / "+bundles.length+"ファイル)");for(let i=0;i<bundles.length;i++){const blob=zip(bundles[i]);if(blob.size>=25*1024*1024)throw Error("ZIPが25MB以上になりました。分割サイズを調整してください。");const name="user-memo-restore-delta-upload-"+String(i+1).padStart(2,"0")+".zip";download(blob,name)}status("ZIPを作成しました。下のダウンロードリンクを1つずつ押してください。全部保存したらGitHubへアップロードしてください。\n変更: フォルダ "+f.upserts.length+"件 / ファイル "+x.upserts.length+"件 / 削除 "+(f.deletes.length+x.deletes.length)+"件");}catch(e){status("作成できませんでした。\n"+(e&&e.message||e))}finally{btn.disabled=false}}
+$("make").addEventListener("click",make);
+})();
+</script></body></html>
