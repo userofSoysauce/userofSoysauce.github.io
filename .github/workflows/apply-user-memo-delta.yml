@@ -1,0 +1,125 @@
+name: Apply User Memo embedded delta
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'user-memo/user-memo-restore-delta-upload-*.zip'
+      - 'user-memo-restore-delta-upload-*.zip'
+      - '.github/workflows/apply-user-memo-delta.yml'
+permissions:
+  contents: write
+jobs:
+  apply-delta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Unpack uploaded User Memo ZIP bundles
+        run: |
+          shopt -s nullglob
+          bundles=(user-memo-restore-delta-upload-*.zip user-memo/user-memo-restore-delta-upload-*.zip)
+          if [ ${#bundles[@]} -gt 0 ]; then
+            for bundle in "${bundles[@]}"; do unzip -o "$bundle" -d .; done
+          fi
+      - name: Validate and apply User Memo delta
+        id: apply
+        run: |
+          python - <<'PY'
+          import json, pathlib, sys
+          root = pathlib.Path("user-memo")
+          manifest_path = root / "restore-delta.json"
+          if not manifest_path.exists():
+              print("No User Memo delta manifest found.")
+              sys.exit(0)
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          if "parts" in manifest:
+              parts = manifest["parts"]
+              if not isinstance(parts, list) or not parts:
+                  raise SystemExit("Invalid User Memo delta parts manifest")
+              chunks = []
+              for name in parts:
+                  path = pathlib.PurePosixPath(name)
+                  if path.is_absolute() or ".." in path.parts or not str(path).startswith("user-memo/restore-delta.part"):
+                      raise SystemExit(f"Unsafe User Memo delta part path: {name}")
+                  file_path = pathlib.Path(name)
+                  if not file_path.is_file():
+                      raise SystemExit(f"Missing User Memo delta part: {name}")
+                  chunks.append(file_path.read_text(encoding="utf-8"))
+              delta = json.loads("".join(chunks))
+          else:
+              delta = manifest
+          if delta.get("format") != "user-memo-delta-v1":
+              raise SystemExit("Unexpected User Memo delta format")
+          for key in ("upsertFolders", "upsertFiles", "deleteFolderIds", "deleteFileIds"):
+              if not isinstance(delta.get(key), list):
+                  raise SystemExit(f"Invalid User Memo delta field: {key}")
+          html_path = root / "index.html"
+          html = html_path.read_text(encoding="utf-8")
+          import re
+          pattern = re.compile(r'(<script type="application/json" id="um-embedded-state">)(.*?)(</script>)', re.DOTALL)
+          match = pattern.search(html)
+          if not match:
+              raise SystemExit("User Memo embedded state block not found")
+          state = json.loads(match.group(2))
+          if not isinstance(state.get("folders"), list) or not isinstance(state.get("files"), list):
+              raise SystemExit("Current User Memo embedded state is invalid")
+          base = delta.get("base") or {}
+          if base.get("folders") != len(state["folders"]) or base.get("files") != len(state["files"]):
+              raise SystemExit("User Memo delta base counts do not match; refusing to apply")
+          deleted_folders = set(delta["deleteFolderIds"])
+          deleted_files = set(delta["deleteFileIds"])
+          folders = [x for x in state["folders"] if x.get("id") not in deleted_folders]
+          files = [x for x in state["files"] if x.get("id") not in deleted_files and x.get("folderId") not in deleted_folders]
+          def upsert(items, entries):
+              by_id = {x["id"]: x for x in items}
+              for entry in entries:
+                  if not isinstance(entry, dict) or not entry.get("id"):
+                      raise SystemExit("User Memo upsert entry without an ID")
+                  by_id[entry["id"]] = entry
+              return list(by_id.values())
+          folders = upsert(folders, delta["upsertFolders"])
+          files = upsert(files, delta["upsertFiles"])
+          def reorder(items, order):
+              if order is None:
+                  return items
+              if not isinstance(order, list):
+                  raise SystemExit("Invalid User Memo order list")
+              by_id = {x["id"]: x for x in items}
+              result, seen = [], set()
+              for key in order:
+                  if key in by_id and key not in seen:
+                      result.append(by_id[key]); seen.add(key)
+              result.extend(x for x in items if x["id"] not in seen)
+              return result
+          updated = {
+              "folders": reorder(folders, delta.get("folderOrder")),
+              "files": reorder(files, delta.get("fileOrder")),
+              "settings": delta.get("settings") if delta.get("settings") is not None else state.get("settings", {})
+          }
+          for key in ("folders", "files"):
+              ids = [x.get("id") for x in updated[key]]
+              if any(not value for value in ids) or len(ids) != len(set(ids)):
+                  raise SystemExit(f"Invalid or duplicate IDs in User Memo {key}")
+          serialized = json.dumps(updated, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+          html = html[:match.start()] + match.group(1) + serialized + match.group(3) + html[match.end():]
+          html_path.write_text(html, encoding="utf-8")
+          print(f"Applied User Memo delta: {len(updated['folders'])} folders, {len(updated['files'])} files")
+          with open(__import__("os").environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("applied=true\\n")
+          PY
+      - name: Commit updated User Memo and clean staging files
+        if: steps.apply.outputs.applied == 'true'
+        run: |
+          rm -f user-memo/restore-delta.json user-memo/restore-delta.part* user-memo-restore-delta-upload-*.zip user-memo/user-memo-restore-delta-upload-*.zip
+          if git diff --quiet; then
+            echo "No User Memo changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- user-memo/
+          git add -A -- user-memo-restore-delta-upload-*.zip 2>/dev/null || true
+          git commit -m "Embed latest User Memo delta data"
+          git push origin main
