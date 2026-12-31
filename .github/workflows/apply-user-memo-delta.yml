@@ -310,21 +310,18 @@ jobs:
           html = path.read_text(encoding="utf-8")
           old = 'galleryViewerHTML(f, "data-hero-thumb", "hero-gallery")'
           new = 'safeFolderGalleryHTML(f)'
-          helper = """      function safeFolderGalleryHTML(folder) {
-        try {
-          return galleryViewerHTML(folder, "data-hero-thumb", "hero-gallery");
-        } catch (error) {
-          console.error("User Memo folder preview failed:", error);
-          return '<div class="gallery-preview-error">プレビューを読み込めませんでした。</div>';
-        }
-      }
-"""
+          helper = (
+              "      function safeFolderGalleryHTML(folder) {\\n"
+              "        try { return galleryViewerHTML(folder, \\"data-hero-thumb\\", \\"hero-gallery\\"); }\\n"
+              "        catch (error) { console.error(error); return \\"<div>プレビューを読み込めませんでした。</div>\\"; }\\n"
+              "      }\\n"
+          )
           if new not in html:
               if html.count(old) != 1:
-                  raise SystemExit("Expected one folder preview call; refusing unsafe patch")
+                  raise SystemExit("Expected one folder preview call")
               marker = "      function renderFolderDetail() {"
               if html.count(marker) != 1:
-                  raise SystemExit("Folder detail function marker mismatch")
+                  raise SystemExit("Folder detail marker mismatch")
               html = html.replace(marker, helper + marker, 1).replace(old, new, 1)
               path.write_text(html, encoding="utf-8")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
