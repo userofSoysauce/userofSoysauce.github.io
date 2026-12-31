@@ -344,15 +344,18 @@ jobs:
           ])
           # The malformed helper may leave one escaped newline after its closing brace.
           html = html.replace("}\\\\n      function renderFolderDetail", "}" + chr(10) + "      function renderFolderDetail")
-          count = html.count(bad)
-          if count == 1:
-              html = html.replace(bad, good, 1)
+          start = html.find("function safeFolderGalleryHTML(folder) {")
+          end = html.find("function renderFolderDetail()", start)
+          if start < 0 or end < 0:
+              raise SystemExit("safeFolderGalleryHTML boundaries not found")
+          section = html[start:end]
+          repaired = section.replace("\\\\n", chr(10))
+          if repaired != section:
+              html = html[:start] + repaired + html[end:]
               path.write_text(html, encoding="utf-8")
-              print("Repaired literal newline escapes in safeFolderGalleryHTML.")
-          elif count == 0 and good in html:
-              print("safeFolderGalleryHTML already has real line breaks.")
+              print("Repaired all literal newline escapes around safeFolderGalleryHTML.")
           else:
-              raise SystemExit(f"Expected one malformed helper or one repaired helper; found {count}")
+              print("safeFolderGalleryHTML already has real line breaks.")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write("changed=true" + chr(10))
           PY
