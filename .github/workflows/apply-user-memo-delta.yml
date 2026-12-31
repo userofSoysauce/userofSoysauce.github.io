@@ -124,8 +124,24 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write("changed=true\n")
           PY
+      - name: Align User Memo background tile size
+        id: tile
+        run: |
+          python - <<'PY'
+          import pathlib, os
+          path = pathlib.Path("user-memo/index.html")
+          html = path.read_text(encoding="utf-8")
+          old = "background-size: 72px 40px;"
+          count = html.count(old)
+          if count != 2:
+              raise SystemExit(f"Expected 2 background-size declarations, found {count}; refusing to modify page")
+          html = html.replace(old, "background-size: 144px 80px;")
+          path.write_text(html, encoding="utf-8")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write("changed=true\\n")
+          PY
       - name: Commit updated User Memo and clean staging files
-        if: steps.apply.outputs.applied == 'true' || steps.background.outputs.changed == 'true'
+        if: steps.apply.outputs.applied == 'true' || steps.background.outputs.changed == 'true' || steps.tile.outputs.changed == 'true'
         run: |
           rm -f user-memo/restore-delta.json user-memo/restore-delta.part* user-memo-restore-delta-upload-*.zip user-memo/user-memo-restore-delta-upload-*.zip
           if git diff --quiet; then
