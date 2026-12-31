@@ -1,1 +1,1 @@
-Apply corrected first paint source newline fix.
+Repair safeFolderGalleryHTML literal newline escapes and redeploy.
