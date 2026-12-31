@@ -1921,11 +1921,12 @@
       { key: "job", label: "職業", kind: "fact" },
       { key: "pronoun", label: "一人称", kind: "fact" },
       { key: "family", label: "家族構成", kind: "long", wide: true },
-      { key: "personality", label: "性格", kind: "long", wide: true },
       { key: "likes", label: "好きなもの", kind: "long" },
       { key: "dislikes", label: "嫌いなもの", kind: "long" },
       { key: "weaknesses", label: "苦手なもの", kind: "long" },
-      { key: "free", label: "自由欄", kind: "free", wide: true }
+      { key: "personality", label: "性格", kind: "long", wide: true },
+      { key: "free", label: "自由欄", kind: "free", wide: true },
+      { key: "motto", label: "座右の銘", kind: "long", wide: true }
       ];
       function profileFieldsOf(p) {
         var src = (p && p.fields && typeof p.fields === "object") ? p.fields : {};
