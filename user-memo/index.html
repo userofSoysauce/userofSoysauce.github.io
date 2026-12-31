@@ -2970,8 +2970,9 @@
           return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
         });
       }
-      function folderById(id) { return state.folders.find(function (f) { return f.id === id; }) || null; }
-      function fileById(id) { return state.files.find(function (f) { return f.id === id; }) || null; }
+      function sameId(a, b) { return a != null && b != null && String(a) === String(b); }
+      function folderById(id) { return state.folders.find(function (f) { return f && sameId(f.id, id); }) || null; }
+      function fileById(id) { return state.files.find(function (f) { return f && sameId(f.id, id); }) || null; }
       function filesOf(folderId) { return state.files.filter(function (f) { return f && f.folderId != null && String(f.folderId) === String(folderId); }); }
       /* ---- folder hierarchy ----
          A folder may carry parentId pointing at another folder; folders
@@ -2980,11 +2981,12 @@
          folderParentId double-checks the parent still exists, so a
          dangling parentId can never make a folder unreachable. */
       function folderParentId(f) {
-        if (!f || typeof f.parentId !== "string" || !f.parentId || f.parentId === f.id) return null;
-        return folderById(f.parentId) ? f.parentId : null;
+        if (!f || f.parentId == null || String(f.parentId) === "" || sameId(f.parentId, f.id)) return null;
+        var parent = folderById(f.parentId);
+        return parent ? String(parent.id) : null;
       }
       function topFolders() { return state.folders.filter(function (f) { return folderParentId(f) === null; }); }
-      function childFolders(id) { return state.folders.filter(function (f) { return folderParentId(f) === id; }); }
+      function childFolders(id) { return state.folders.filter(function (f) { return sameId(folderParentId(f), id); }); }
       function siblingsOf(f) {
         var p = folderParentId(f);
         return state.folders.filter(function (x) { return folderParentId(x) === p; });
