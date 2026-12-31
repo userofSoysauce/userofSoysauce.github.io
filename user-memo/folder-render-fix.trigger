@@ -1,1 +1,1 @@
-Repair safeFolderGalleryHTML literal newline escapes and deploy.
+Repair trailing escaped newline after safeFolderGalleryHTML.
