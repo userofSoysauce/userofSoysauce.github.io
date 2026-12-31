@@ -1,4 +1,4 @@
-name: Apply User Memo embedded delta
+name: Apply User Memo embedded delta - folder render repair
 on:
   push:
     branches: [main]
