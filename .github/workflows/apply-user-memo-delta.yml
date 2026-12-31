@@ -435,8 +435,53 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write("changed=true" + chr(10))
           PY
+      - name: Enable multiline text in User Memo profile fields
+        id: profile_multiline
+        run: |
+          python - <<'PY'
+          import pathlib, os
+          path = pathlib.Path("user-memo/index.html")
+          html = path.read_text(encoding="utf-8")
+          helper_marker = "      function renderGalleryEditor() {"
+          helper = """      function enableProfileMultilineFields(wrap) {
+        if (!wrap) return;
+        wrap.querySelectorAll("[data-pfield]").forEach(function (field) {
+          if (field.tagName === "TEXTAREA") return;
+          var area = document.createElement("textarea");
+          Array.prototype.forEach.call(field.attributes, function (attr) {
+            area.setAttribute(attr.name, attr.value);
+          });
+          area.value = field.value || "";
+          area.classList.add("tall");
+          field.parentNode.replaceChild(area, field);
+        });
+      }
+"""
+          if "function enableProfileMultilineFields(wrap)" not in html:
+            if html.count(helper_marker) != 1:
+              raise SystemExit("Gallery editor insertion point mismatch")
+            html = html.replace(helper_marker, helper + helper_marker, 1)
+          call = '        enableProfileMultilineFields(wrap);' + chr(10) + '        wrap.querySelectorAll("[data-pfield]").forEach(function (inp) {'
+          old = '        wrap.querySelectorAll("[data-pfield]").forEach(function (inp) {'
+          count = html.count(old)
+          if count == 2:
+            html = html.replace(old, call)
+          elif count == 0 and html.count(call) == 2:
+            pass
+          else:
+            raise SystemExit(f"Expected two profile field listeners, found {count}")
+          old_css = '.profile-name { margin: 2px 0 0; font-family: "Shippori Mincho B1", serif; font-size: clamp(1.5rem, 5vw, 2.1rem); font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }'
+          new_css = old_css[:-2] + ' white-space: pre-wrap; }'
+          if old_css in html:
+            html = html.replace(old_css, new_css, 1)
+          elif new_css not in html:
+            raise SystemExit("Profile name style anchor mismatch")
+          path.write_text(html, encoding="utf-8")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+            out.write("changed=true" + chr(10))
+          PY
       - name: Commit updated User Memo and clean staging files
-        if: steps.apply.outputs.applied == 'true' || steps.background.outputs.changed == 'true' || steps.tile.outputs.changed == 'true' || steps.profile.outputs.changed == 'true' || steps.hierarchy.outputs.changed == 'true' || steps.visible.outputs.changed == 'true' || steps.restore_hierarchy.outputs.changed == 'true' || steps.folder_render.outputs.changed == 'true' || steps.normalize_ids.outputs.changed == 'true' || steps.safe_folder_view.outputs.changed == 'true' || steps.repair_safe_folder_newlines.outputs.changed == 'true' || steps.fast_first_paint.outputs.changed == 'true' || steps.restore_profile_fields.outputs.changed == 'true' || steps.profile_linebreaks.outputs.changed == 'true'
+        if: steps.apply.outputs.applied == 'true' || steps.background.outputs.changed == 'true' || steps.tile.outputs.changed == 'true' || steps.profile.outputs.changed == 'true' || steps.hierarchy.outputs.changed == 'true' || steps.visible.outputs.changed == 'true' || steps.restore_hierarchy.outputs.changed == 'true' || steps.folder_render.outputs.changed == 'true' || steps.normalize_ids.outputs.changed == 'true' || steps.safe_folder_view.outputs.changed == 'true' || steps.repair_safe_folder_newlines.outputs.changed == 'true' || steps.fast_first_paint.outputs.changed == 'true' || steps.restore_profile_fields.outputs.changed == 'true' || steps.profile_multiline.outputs.changed == 'true' || steps.profile_linebreaks.outputs.changed == 'true'
         run: |
           rm -f user-memo/restore-delta.json user-memo/restore-delta.part* user-memo-restore-delta-upload-*.zip user-memo/user-memo-restore-delta-upload-*.zip
           if git diff --quiet; then
