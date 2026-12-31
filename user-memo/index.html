@@ -4075,7 +4075,8 @@
       function safeFolderGalleryHTML(folder) {
         try { return galleryViewerHTML(folder, "data-hero-thumb", "hero-gallery"); }
         catch (error) { console.error(error); return "<div>プレビューを読み込めませんでした。</div>"; }
-      }\n      function renderFolderDetail() {
+      }
+      function renderFolderDetail() {
         var f = folderById(currentFolderId);
         if (!f) { showHome(); return; }
         /* password gate: a locked folder (or a locked ancestor) shows
