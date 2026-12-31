@@ -1,1 +1,1 @@
-Remove profile fields: epithet, affiliation, skills, weaknesses, appearance, associates.
+Enable multiline input and preserved line breaks in User Memo profile fields.
