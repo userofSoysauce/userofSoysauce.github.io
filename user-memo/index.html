@@ -2972,7 +2972,7 @@
       }
       function folderById(id) { return state.folders.find(function (f) { return f.id === id; }) || null; }
       function fileById(id) { return state.files.find(function (f) { return f.id === id; }) || null; }
-      function filesOf(folderId) { return state.files.filter(function (f) { return f.folderId === folderId; }); }
+      function filesOf(folderId) { return state.files.filter(function (f) { return f && f.folderId != null && String(f.folderId) === String(folderId); }); }
       /* ---- folder hierarchy ----
          A folder may carry parentId pointing at another folder; folders
          without one are top-level. Existing data has no parentId at all,
