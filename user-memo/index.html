@@ -2940,6 +2940,7 @@
       var editingGalleryId = null;
       var readingFileId = null;
       var movingFileId = null; /* file currently being moved to another folder */
+      var copyingFileId = null; /* file currently being duplicated into a folder */
       var movingFolderId = null; /* folder currently being moved into another folder (or to the top level) */
       var pendingImages = { folder: [], file: [], gallery: [] }; /* working copy of the images array while a form is open */
       var pendingIcon = { folder: null, file: null, gallery: null }; /* working copy of the 1:1 icon (separate from gallery) while a form is open */
@@ -3521,10 +3522,10 @@
               var row = fileRowHTML(x, true);
               if (!isAdmin) return row;
               return '<div class="file-wrap">' + row +
-                '<div class="reorder-bar admin-only"><span class="drag-hint"></span>' + moveBtnHTML(x) + "</div></div>";
+                '<div class="reorder-bar admin-only"><span class="drag-hint"></span>' + moveBtnHTML(x) + copyBtnHTML(x) + "</div></div>";
             }).join("") + "</div>"
           : "";
-        if (isAdmin && matches.length) wireMoveButtons(box);
+        if (isAdmin && matches.length) { wireMoveButtons(box); wireCopyButtons(box); }
         return matches;
       }
       /* ---- reorder: folders (admin only) ----
@@ -3733,6 +3734,20 @@
         var kindName = isGallery(x) ? "ギャラリー" : "ファイル";
         return '<button type="button" class="move-btn" data-move-file="' + x.id + '" aria-label="' + kindName + "「" + esc(x.title) + '」を別のフォルダへ移動">' + ICON_MOVE + "移動</button>";
       }
+      var ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+      function copyBtnHTML(x) {
+        var kindName = isGallery(x) ? "ギャラリー" : "ファイル";
+        return '<button type="button" class="move-btn" data-copy-file="' + x.id + '" aria-label="' + kindName + "「" + esc(x.title) + '」を複製">' + ICON_COPY + "複製</button>";
+      }
+      function wireCopyButtons(scope) {
+        if (!scope) return;
+        scope.querySelectorAll("[data-copy-file]").forEach(function (b) {
+          b.addEventListener("click", function (e) {
+            e.stopPropagation();
+            openCopyModal(b.getAttribute("data-copy-file"));
+          });
+        });
+      }
       function wireMoveButtons(scope) {
         if (!scope) return;
         scope.querySelectorAll("[data-move-file]").forEach(function (b) {
@@ -3805,6 +3820,62 @@
         var reader = $("#modal-reader");
         if (reader && reader.classList.contains("open")) closeModal(reader);
         toast("「" + x.title + "」を「" + dest.name + "」へ移動しました");
+        if (!$("#view-folder").hidden && currentFolderId) renderFolderDetail();
+        else renderFolders($("#search-input").value);
+        renderStats();
+      }
+      /* ---- duplicate a file into a folder (admin only) ----
+         Deep-copies the whole file (body blocks, gallery pages,
+         tags, password/hint, icon) under a fresh id, landing at the
+         end of the destination folder's list like a moved file.
+         The destination picker reuses the move modal; the current
+         folder stays selectable (the copy then gets 「のコピー」
+         appended to its title so the two can be told apart). */
+      function openCopyModal(fileId) {
+        if (!requireAdmin()) return;
+        var x = fileById(fileId);
+        if (!x) return;
+        copyingFileId = fileId;
+        movingFileId = null;
+        movingFolderId = null;
+        $("#move-title").textContent = isGallery(x) ? "ギャラリーを複製" : "ファイルを複製";
+        var curPath = folderPath(x.folderId).map(function (p) { return p.name; }).join(" / ");
+        $("#move-desc").innerHTML = "「<b>" + esc(x.title) + "</b>」のコピーを作るフォルダを選んでください。コピーはそのフォルダの一番最後に並びます。<br />現在のフォルダ：" + esc(curPath || "（不明）");
+        $("#move-list").innerHTML = folderTreeList().map(function (entry) {
+          var f = entry.folder;
+          var isCur = f.id === x.folderId;
+          var pathStr = folderPath(f.id).map(function (p) { return p.name; }).join(" / ");
+          var indent = 14 + entry.depth * 22;
+          return '<button type="button" class="move-dest" data-copy-dest="' + f.id + '" style="padding-left:' + indent + 'px">' +
+            '<span class="move-dest-name">' + esc(f.name) + (isCur ? '<span class="move-here">現在のフォルダ</span>' : "") + "</span>" +
+            '<span class="move-dest-path">' + esc(pathStr) + " ・ ファイル" + filesOf(f.id).length + "件</span>" +
+          "</button>";
+        }).join("");
+        $("#move-list").querySelectorAll("[data-copy-dest]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            duplicateFileToFolder(copyingFileId, b.getAttribute("data-copy-dest"));
+          });
+        });
+        openModal("#modal-move");
+      }
+      function duplicateFileToFolder(fileId, destId) {
+        if (!isAdmin) return;
+        var x = fileById(fileId);
+        var dest = folderById(destId);
+        if (!x || !dest) return;
+        var copy = JSON.parse(JSON.stringify(x));
+        copy.id = uid();
+        copy.folderId = destId;
+        if (destId === x.folderId) copy.title = x.title + "のコピー";
+        copy.updated = today();
+        var lastIdx = -1;
+        state.files.forEach(function (f, i) { if (f.folderId === destId) lastIdx = i; });
+        if (lastIdx >= 0) state.files.splice(lastIdx + 1, 0, copy);
+        else state.files.push(copy);
+        saveState();
+        copyingFileId = null;
+        closeModal($("#modal-move"));
+        toast("「" + copy.title + "」を「" + dest.name + "」に複製しました");
         if (!$("#view-folder").hidden && currentFolderId) renderFolderDetail();
         else renderFolders($("#search-input").value);
         renderStats();
@@ -4200,11 +4271,11 @@
           } else {
             bar += '<span class="drag-hint"></span>';
           }
-          bar += moveBtnHTML(x) + "</div>";
+          bar += moveBtnHTML(x) + copyBtnHTML(x) + "</div>";
           return '<div class="file-wrap"' + (canReorderFiles ? ' data-file-wrap="' + x.id + '"' : "") + ">" + row + bar + "</div>";
         }).join("");
         if (canReorderFiles) wireFileReorder($("#file-list"));
-        if (isAdmin) wireMoveButtons($("#file-list"));
+        if (isAdmin) { wireMoveButtons($("#file-list")); wireCopyButtons($("#file-list")); }
         renderStats();
       }
 
