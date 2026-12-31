@@ -1,1 +1,1 @@
-Retry folder contents rendering repair.
+Run folder rendering repair.
