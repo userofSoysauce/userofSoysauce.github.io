@@ -1,1 +1,1 @@
-Improve first paint: do not wait for IndexedDB.
+Reapply first paint fix with valid JavaScript line breaks.
