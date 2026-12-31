@@ -1,1 +1,1 @@
-Reapply first paint fix with valid JavaScript line breaks.
+Apply corrected first paint source newline fix.
