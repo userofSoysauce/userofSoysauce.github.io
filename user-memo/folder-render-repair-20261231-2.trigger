@@ -1,0 +1,1 @@
+Repair folder detail rendering.
