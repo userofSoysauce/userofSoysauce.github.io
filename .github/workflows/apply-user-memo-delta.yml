@@ -231,7 +231,7 @@ jobs:
           html = path.read_text(encoding="utf-8")
           old = "background-size: 72px 40px;"
           previous = "background-size: 470px 528px;"
-          current = "background-size: 251px 287px;"
+          current = "background-size: 126px 144px;"
           old_count = html.count(old)
           previous_count = html.count(previous)
           current_count = html.count(current)
