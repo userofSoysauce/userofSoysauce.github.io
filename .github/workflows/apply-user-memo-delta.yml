@@ -132,6 +132,7 @@ jobs:
               '        { key: "personality", label: "性格", kind: "long", wide: true },',
               '        { key: "likes", label: "好きなもの", kind: "long" },',
               '        { key: "dislikes", label: "嫌いなもの", kind: "long" },',
+              '        { key: "weaknesses", label: "苦手なもの", kind: "long" },',
               '        { key: "skills", label: "特技", kind: "long" },',
               '        { key: "free", label: "自由欄", kind: "free", wide: true }',
               "      ];"
@@ -407,6 +408,7 @@ jobs:
                 { key: "personality", label: "性格", kind: "long", wide: true },
                 { key: "likes", label: "好きなもの", kind: "long" },
                 { key: "dislikes", label: "嫌いなもの", kind: "long" },
+                { key: "weaknesses", label: "苦手なもの", kind: "long" },
                 { key: "free", label: "自由欄", kind: "free", wide: true }
                 ];"""
           if html[start:end] != block:
