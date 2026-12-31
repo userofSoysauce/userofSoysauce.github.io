@@ -383,8 +383,49 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write("changed=true\\n")
           PY
+      - name: Restore complete User Memo profile fields
+        id: restore_profile_fields
+        run: |
+          python - <<'PY'
+          import pathlib, os
+          path = pathlib.Path("user-memo/index.html")
+          html = path.read_text(encoding="utf-8")
+          start = html.find("      var PROFILE_FIELDS = [")
+          end = html.find("      ];", start)
+          if start < 0 or end < 0:
+              raise SystemExit("PROFILE_FIELDS block not found")
+          end += len("      ];")
+          block = """      var PROFILE_FIELDS = [
+                { key: "name", label: "名前", kind: "head" },
+                { key: "kana", label: "ふりがな", kind: "head" },
+                { key: "epithet", label: "二つ名", kind: "head" },
+                { key: "age", label: "年齢", kind: "fact" },
+                { key: "birthday", label: "誕生日", kind: "fact" },
+                { key: "height", label: "身長", kind: "fact" },
+                { key: "job", label: "職業", kind: "fact" },
+                { key: "affiliation", label: "所属", kind: "fact" },
+                { key: "pronoun", label: "一人称", kind: "fact" },
+                { key: "family", label: "家族構成", kind: "long", wide: true },
+                { key: "personality", label: "性格", kind: "long", wide: true },
+                { key: "likes", label: "好きなもの", kind: "long" },
+                { key: "dislikes", label: "嫌いなもの", kind: "long" },
+                { key: "skills", label: "特技", kind: "long" },
+                { key: "weaknesses", label: "弱点", kind: "long" },
+                { key: "appearance", label: "外見の特徴", kind: "long", wide: true },
+                { key: "associates", label: "関係者", kind: "long", wide: true },
+                { key: "free", label: "自由欄", kind: "free", wide: true }
+              ];"""
+          if html[start:end] != block:
+              html = html[:start] + block + html[end:]
+              path.write_text(html, encoding="utf-8")
+              print("Restored epithet, affiliation, skills, weaknesses, appearance and associates.")
+          else:
+              print("Profile fields already complete.")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write("changed=true" + chr(10))
+          PY
       - name: Commit updated User Memo and clean staging files
-        if: steps.apply.outputs.applied == 'true' || steps.background.outputs.changed == 'true' || steps.tile.outputs.changed == 'true' || steps.profile.outputs.changed == 'true' || steps.hierarchy.outputs.changed == 'true' || steps.visible.outputs.changed == 'true' || steps.restore_hierarchy.outputs.changed == 'true' || steps.folder_render.outputs.changed == 'true' || steps.normalize_ids.outputs.changed == 'true' || steps.safe_folder_view.outputs.changed == 'true' || steps.repair_safe_folder_newlines.outputs.changed == 'true' || steps.fast_first_paint.outputs.changed == 'true'
+        if: steps.apply.outputs.applied == 'true' || steps.background.outputs.changed == 'true' || steps.tile.outputs.changed == 'true' || steps.profile.outputs.changed == 'true' || steps.hierarchy.outputs.changed == 'true' || steps.visible.outputs.changed == 'true' || steps.restore_hierarchy.outputs.changed == 'true' || steps.folder_render.outputs.changed == 'true' || steps.normalize_ids.outputs.changed == 'true' || steps.safe_folder_view.outputs.changed == 'true' || steps.repair_safe_folder_newlines.outputs.changed == 'true' || steps.fast_first_paint.outputs.changed == 'true' || steps.restore_profile_fields.outputs.changed == 'true'
         run: |
           rm -f user-memo/restore-delta.json user-memo/restore-delta.part* user-memo-restore-delta-upload-*.zip user-memo/user-memo-restore-delta-upload-*.zip
           if git diff --quiet; then
