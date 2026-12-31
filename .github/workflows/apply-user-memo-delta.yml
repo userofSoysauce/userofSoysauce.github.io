@@ -118,7 +118,7 @@ jobs:
           html = path.read_text(encoding="utf-8")
           start = html.index("      var PROFILE_FIELDS = [")
           end = html.index("      ];", start) + len("      ];")
-          new = "\\n".join([
+          new = "\n".join([
               "      var PROFILE_FIELDS = [",
               '        { key: "name", label: "名前", kind: "head" },',
               '        { key: "kana", label: "ふりがな", kind: "head" },',
@@ -138,7 +138,7 @@ jobs:
           html = html[:start] + new + html[end:]
           path.write_text(html, encoding="utf-8")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write("changed=true\\n")
+              out.write("changed=true\n")
           PY
       - name: Apply User Memo background asset
         id: background
