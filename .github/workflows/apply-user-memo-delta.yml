@@ -165,10 +165,14 @@ jobs:
           path = pathlib.Path("user-memo/index.html")
           html = path.read_text(encoding="utf-8")
           old = "background-size: 72px 40px;"
+          current = "background-size: 470px 528px;"
           count = html.count(old)
-          if count != 2:
+          if count == 0 and html.count(current) != 2:
+              raise SystemExit("Expected 2 old or 2 updated background-size declarations; refusing to modify page")
+          if count not in (0, 2):
               raise SystemExit(f"Expected 2 background-size declarations, found {count}; refusing to modify page")
-          html = html.replace(old, "background-size: 470px 528px;")
+          if count == 2:
+              html = html.replace(old, current)
           path.write_text(html, encoding="utf-8")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write("changed=true\\n")
