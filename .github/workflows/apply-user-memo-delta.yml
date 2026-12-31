@@ -408,7 +408,7 @@ jobs:
                 { key: "likes", label: "好きなもの", kind: "long" },
                 { key: "dislikes", label: "嫌いなもの", kind: "long" },
                 { key: "free", label: "自由欄", kind: "free", wide: true }
-              ];"""
+                ];"""
           if html[start:end] != block:
               html = html[:start] + block + html[end:]
               path.write_text(html, encoding="utf-8")
