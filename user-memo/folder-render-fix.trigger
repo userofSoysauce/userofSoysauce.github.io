@@ -1,1 +1,1 @@
-Apply corrected safe folder preview fallback.
+Improve first paint: do not wait for IndexedDB.
