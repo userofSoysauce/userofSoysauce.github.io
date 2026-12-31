@@ -262,8 +262,47 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write("changed=true\\n")
           PY
+      - name: Normalize folder and file ID comparisons throughout User Memo
+        id: normalize_ids
+        run: |
+          python - <<'PY'
+          import pathlib, os
+          path = pathlib.Path("user-memo/index.html")
+          html = path.read_text(encoding="utf-8")
+          replacements = [
+            (
+              'function folderById(id) { return state.folders.find(function (f) { return f.id === id; }) || null; }',
+              'function sameId(a, b) { return a != null && b != null && String(a) === String(b); }\n      function folderById(id) { return state.folders.find(function (f) { return f && sameId(f.id, id); }) || null; }'
+            ),
+            (
+              'function fileById(id) { return state.files.find(function (f) { return f.id === id; }) || null; }',
+              'function fileById(id) { return state.files.find(function (f) { return f && sameId(f.id, id); }) || null; }'
+            ),
+            (
+              'if (!f || typeof f.parentId !== "string" || !f.parentId || f.parentId === f.id) return null;\n        return folderById(f.parentId) ? f.parentId : null;',
+              'if (!f || f.parentId == null || String(f.parentId) === "" || sameId(f.parentId, f.id)) return null;\n        var parent = folderById(f.parentId);\n        return parent ? String(parent.id) : null;'
+            ),
+            (
+              'function childFolders(id) { return state.folders.filter(function (f) { return folderParentId(f) === id; }); }',
+              'function childFolders(id) { return state.folders.filter(function (f) { return sameId(folderParentId(f), id); }); }'
+            )
+          ]
+          changed = False
+          for old, new in replacements:
+              if new in html:
+                  continue
+              if html.count(old) != 1:
+                  raise SystemExit("Expected exactly one known ID comparison to replace; refusing partial patch")
+              html = html.replace(old, new, 1)
+              changed = True
+          if changed:
+              path.write_text(html, encoding="utf-8")
+          print("Normalized folder/file/parent ID comparisons." if changed else "ID normalization already applied.")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write("changed=true\\n")
+          PY
       - name: Commit updated User Memo and clean staging files
-        if: steps.apply.outputs.applied == 'true' || steps.background.outputs.changed == 'true' || steps.tile.outputs.changed == 'true' || steps.profile.outputs.changed == 'true' || steps.hierarchy.outputs.changed == 'true' || steps.visible.outputs.changed == 'true' || steps.restore_hierarchy.outputs.changed == 'true' || steps.folder_render.outputs.changed == 'true'
+        if: steps.apply.outputs.applied == 'true' || steps.background.outputs.changed == 'true' || steps.tile.outputs.changed == 'true' || steps.profile.outputs.changed == 'true' || steps.hierarchy.outputs.changed == 'true' || steps.visible.outputs.changed == 'true' || steps.restore_hierarchy.outputs.changed == 'true' || steps.folder_render.outputs.changed == 'true' || steps.normalize_ids.outputs.changed == 'true'
         run: |
           rm -f user-memo/restore-delta.json user-memo/restore-delta.part* user-memo-restore-delta-upload-*.zip user-memo/user-memo-restore-delta-upload-*.zip
           if git diff --quiet; then
