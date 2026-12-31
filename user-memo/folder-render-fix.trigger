@@ -1,1 +1,1 @@
-Restore folder rendering using stable workflow.
+Apply safe folder preview fallback.
