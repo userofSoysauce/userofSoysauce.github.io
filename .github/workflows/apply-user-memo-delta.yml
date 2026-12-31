@@ -6,6 +6,7 @@ on:
       - 'user-memo/user-memo-restore-delta-upload-*.zip'
       - 'user-memo-restore-delta-upload-*.zip'
       - '.github/workflows/apply-user-memo-delta.yml'
+      - 'user-memo/folder-render-fix.trigger'
 permissions:
   contents: write
 jobs:
