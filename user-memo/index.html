@@ -1914,140 +1914,17 @@
       var PROFILE_FIELDS = [
       { key: "name", label: "名前", kind: "head" },
       { key: "kana", label: "ふりがな", kind: "head" },
-      { key: "epithet", label: "二つ名", kind: "head" },
       { key: "age", label: "年齢", kind: "fact" },
       { key: "birthday", label: "誕生日", kind: "fact" },
       { key: "height", label: "身長", kind: "fact" },
       { key: "job", label: "職業", kind: "fact" },
-      { key: "affiliation", label: "所属", kind: "fact" },
       { key: "pronoun", label: "一人称", kind: "fact" },
       { key: "family", label: "家族構成", kind: "long", wide: true },
       { key: "personality", label: "性格", kind: "long", wide: true },
       { key: "likes", label: "好きなもの", kind: "long" },
       { key: "dislikes", label: "嫌いなもの", kind: "long" },
-      { key: "skills", label: "特技", kind: "long" },
-      { key: "weaknesses", label: "弱点", kind: "long" },
-      { key: "appearance", label: "外見の特徴", kind: "long", wide: true },
-      { key: "associates", label: "関係者", kind: "long", wide: true },
       { key: "free", label: "自由欄", kind: "free", wide: true }
     ];
-      function profileFieldsOf(p) {
-        var src = (p && p.fields && typeof p.fields === "object") ? p.fields : {};
-        var out = {};
-        PROFILE_FIELDS.forEach(function (f) { out[f.key] = typeof src[f.key] === "string" ? src[f.key] : ""; });
-        return out;
-      }
-      function profileImageOf(p) { return p && typeof p.image === "string" && p.image ? p.image : null; }
-      function normProfilePage(p) {
-        var all = profileFieldsOf(p);
-        var fields = {};
-        PROFILE_FIELDS.forEach(function (f) {
-          if (all[f.key].trim() !== "") fields[f.key] = all[f.key];
-        });
-        var out = { type: "profile", fields: fields };
-        var img = profileImageOf(p);
-        if (img) out.image = img;
-        return out;
-      }
-      function profilePageHasContent(p) {
-        if (profileImageOf(p)) return true;
-        var fields = profileFieldsOf(p);
-        return PROFILE_FIELDS.some(function (f) { return fields[f.key].trim() !== ""; });
-      }
-      function emptyProfilePage() { return { type: "profile", fields: {} }; }
-      /* the profile card shown in the page viewer: photo + 名前 /
-         ふりがな / 二つ名 at the top, short facts in a dotted-rule
-         grid, then the longer items as labelled sections. Unset
-         items are omitted entirely. 自由欄 renders Markdown like a
-         text page; every other item is plain text with its line
-         breaks kept. */
-      function profilePageHTML(pg) {
-        var f = profileFieldsOf(pg);
-        var img = profileImageOf(pg);
-        function has(k) { return f[k].trim() !== ""; }
-        if (!img && !PROFILE_FIELDS.some(function (x) { return has(x.key); })) {
-          return '<div class="profile-card"><p class="profile-empty">プロフィールはまだ書かれていません</p></div>';
-        }
-        var headText = "";
-        if (has("kana")) headText += '<p class="profile-kana">' + esc(f.kana.trim()) + "</p>";
-        if (has("name")) headText += '<h3 class="profile-name">' + esc(f.name.trim()) + "</h3>";
-        if (has("epithet")) headText += '<span class="profile-epithet">' + esc(f.epithet.trim()) + "</span>";
-        var html = '<div class="profile-card">';
-        if (img || headText) {
-          html += '<div class="profile-head">' +
-            (img ? '<div class="profile-photo"><img src="' + esc(img) + '" alt="' + esc(f.name.trim() || "プロフィール") + 'の画像" draggable="false" /></div>' : "") +
-            (headText ? '<div class="profile-head-text">' + headText + "</div>" : "") +
-            "</div>";
-        }
-        var facts = PROFILE_FIELDS.filter(function (x) { return x.kind === "fact" && has(x.key); });
-        if (facts.length) {
-          html += '<dl class="profile-facts">' + facts.map(function (x) {
-            return '<div class="profile-fact"><dt>' + x.label + "</dt><dd>" + esc(f[x.key].trim()) + "</dd></div>";
-          }).join("") + "</dl>";
-        }
-        var sections = PROFILE_FIELDS.filter(function (x) { return (x.kind === "long" || x.kind === "free") && has(x.key); });
-        if (sections.length) {
-          html += '<dl class="profile-sections">' + sections.map(function (x) {
-            var body = x.kind === "free"
-              ? '<dd class="md-body">' + renderMarkdown(f[x.key].trim()) + "</dd>"
-              : "<dd>" + esc(f[x.key].trim()) + "</dd>";
-            return '<div class="profile-section' + (x.wide ? " wide" : "") + '"><dt>' + x.label + "</dt>" + body + "</div>";
-          }).join("") + "</dl>";
-        }
-        return html + "</div>";
-      }
-      /* one profile page row in a page editor (folder form, and the
-         gallery form for imported data): thumbnail, the shared
-         move/delete head, one labelled input per item, and the
-         image set/change/remove row. Inputs carry data-pfield /
-         data-pidx and are wired by each editor. */
-      function profileEditorRowHTML(pg, i, head) {
-        var f = profileFieldsOf(pg);
-        var img = profileImageOf(pg);
-        var thumb = img
-          ? '<div class="gl-img-thumb gl-profile-thumb has-cover" data-cover-preview="' + i + '"><img src="' + esc(img) + '" alt="" /></div>'
-          : '<div class="gl-img-thumb gl-profile-thumb"><span>プロフィール</span></div>';
-        var fields = PROFILE_FIELDS.map(function (x) {
-          var v = esc(f[x.key]);
-          var control = (x.kind === "long" || x.kind === "free")
-            ? '<textarea data-pfield="' + x.key + '" data-pidx="' + i + '"' + (x.kind === "free" ? ' class="tall"' : "") + ' maxlength="5000" placeholder="' + x.label + '" aria-label="' + x.label + '">' + v + "</textarea>"
-            : '<input type="text" data-pfield="' + x.key + '" data-pidx="' + i + '" maxlength="200" placeholder="' + x.label + '" aria-label="' + x.label + '" value="' + v + '" />';
-          return '<div class="profile-edit-field' + (x.wide ? " wide" : "") + '"><span>' + x.label + "</span>" + control + "</div>";
-        }).join("");
-        var imgRow = '<div class="page-cover-row">' +
-          '<button type="button" class="btn small" data-pcover-set="' + i + '">' + (img ? "画像を変更" : "画像を設定") + "</button>" +
-          (img ? '<button type="button" class="btn small ghost" data-pcover-del="' + i + '">画像を削除</button>' : "") +
-          '<span class="page-cover-note">プロフィール帳に1枚表示されます（任意）</span></div>';
-        return '<div class="gl-img-row gl-profile-row" draggable="true" data-idx="' + i + '">' +
-          thumb +
-          '<div class="gl-img-main">' + head +
-            '<div class="profile-edit-grid">' + fields + "</div>" + imgRow +
-          "</div></div>";
-      }
-      /* ---- color icons ----
-         An item's dedicated icon is EITHER an image (item.icon, a data
-         URL / asset path, exactly as before) OR a solid color
-         (item.iconColor, a "#rrggbb" string chosen from the palette
-         below) — never both. Picking a color clears the image and
-         setting an image clears the color; deleting the icon clears
-         both and restores the previous unset behaviour (a gallery
-         falls back to its first image, everything else to the plain
-         initial-letter placeholder). The color is stored as its own
-         field so it rides along in saveState() and the data export
-         exactly like the image does, and coverHTML/iconOf (which
-         treat their value as an image source) never see it. */
-      var ICON_PALETTE = [
-        { color: "#c93a3a", name: "赤" },
-        { color: "#e67e22", name: "オレンジ" },
-        { color: "#e9b949", name: "黄" },
-        { color: "#5da85f", name: "緑" },
-        { color: "#2fa39a", name: "青緑" },
-        { color: "#3a7bd5", name: "青" },
-        { color: "#6c5fb5", name: "紫" },
-        { color: "#d65a8f", name: "ピンク" },
-        { color: "#8d6e4c", name: "茶" },
-        { color: "#59636e", name: "グレー" }
-      ];
       function isValidIconColor(v) { return typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v); }
       function iconColorOf(item) {
         if (!item) return null;
