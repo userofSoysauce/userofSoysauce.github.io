@@ -1,1 +1,1 @@
-Apply guarded folder preview rendering.
+Apply corrected safe folder preview fallback.
