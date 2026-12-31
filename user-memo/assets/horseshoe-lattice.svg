@@ -1,28 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="480" height="528" viewBox="0 0 480 528">
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="530" viewBox="0 0 500 530">
   <defs>
-    <pattern id="lattice" width="240" height="264" patternUnits="userSpaceOnUse">
-      <path d="M120 0L240 132L120 264L0 132Z" fill="none" stroke="#bfd8e8" stroke-width="1.5"/>
-      <path d="M120 0L120 264M0 132H240" fill="none" stroke="#bfd8e8" stroke-width="1.2" opacity=".5"/>
-      <path d="M120 124l8 8-8 8-8-8z" fill="#a9cce2"/>
+    <pattern id="lattice" width="500" height="530" patternUnits="userSpaceOnUse">
+      <path d="M-250 0L250 265L750 0M-250 530L250 265L750 530M0 -132.5L500 397.5M0 397.5L500 -132.5M-250 265L250 0L750 265M-250 265L250 530L750 265" fill="none" stroke="#bfd8e8" stroke-width="1.5"/>
+      <path d="M0 265l10 10-10 10-10-10zM250 0l10 10-10 10-10-10zM250 530l10 10-10 10-10-10zM500 265l10 10-10 10-10-10z" fill="#a9cce2"/>
     </pattern>
-    <g id="shoe" fill="none" stroke="#a9cce2" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M-31 -31Q-41 -5 -27 20Q-14 43 0 43Q14 43 27 20Q41 -5 31 -31"/>
+    <g id="shoe" fill="none" stroke="#a9cce2" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-30 -42Q-42 -12 -28 20Q-15 48 0 48Q15 48 28 20Q42 -12 30 -42"/>
     </g>
-    <g id="fleur" fill="none" stroke="#a9cce2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M0 42V-32M0 4C-15 -14 -35 -20 -47 -8C-58 5 -42 20 -27 11C-14 3 -7 9 0 25C7 9 14 3 27 11C42 20 58 5 47 -8C35 -20 15 -14 0 4Z"/>
-      <path d="M0 -32C-16 -46 -14 -61 0 -72C14 -61 16 -46 0 -32Z"/>
-      <path d="M0 -32C-8 -44 -7 -53 0 -60C7 -53 8 -44 0 -32Z" opacity=".75"/>
+    <g id="fleur" fill="none" stroke="#a9cce2" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M0 48V-34M0 7C-17 -14 -42 -22 -54 -8C-66 7 -46 24 -30 13C-15 3 -7 12 0 29C7 12 15 3 30 13C46 24 66 7 54 -8C42 -22 17 -14 0 7Z"/>
+      <path d="M0 -34C-17 -50 -15 -67 0 -82C15 -67 17 -50 0 -34Z"/>
+      <path d="M0 -34C-8 -47 -7 -57 0 -64C7 -57 8 -47 0 -34Z" opacity=".8"/>
     </g>
   </defs>
-  <rect width="480" height="528" fill="url(#lattice)"/>
-  <g opacity=".96">
-    <use href="#shoe" x="300" y="73"/>
-    <use href="#fleur" x="60" y="218"/>
-    <use href="#shoe" x="60" y="354"/>
-    <use href="#fleur" x="300" y="482"/>
+  <rect width="500" height="530" fill="url(#lattice)"/>
+  <g opacity=".98">
+    <use href="#shoe" x="250" y="65"/>
+    <use href="#fleur" x="0" y="265"/>
+    <use href="#shoe" x="0" y="395"/>
+    <use href="#fleur" x="250" y="530"/>
   </g>
-  <g fill="none" stroke="#dcebf3" stroke-width="2" stroke-linecap="round">
-    <path d="M278 52Q272 75 284 95M322 52Q328 75 316 95M38 333Q32 356 44 376M82 333Q88 356 76 376"/>
-    <path d="M280 104l3 5m34 0l3-5M40 385l3 5m34 0l3-5"/>
+  <g fill="none" stroke="#dcebf3" stroke-width="2.5" stroke-linecap="round">
+    <path d="M225 24Q215 52 230 80M275 24Q285 52 270 80M-25 355Q-35 383 -20 411M25 355Q35 383 20 411"/>
+    <path d="M230 91l4 6m32 0l4-6M-20 422l4 6m32 0l4-6"/>
   </g>
 </svg>
