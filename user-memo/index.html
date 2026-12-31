@@ -4072,7 +4072,7 @@
       }
 
       /* ================= render: folder detail ================= */
-      function renderFolderDetail() {
+      function safeFolderGalleryHTML(folder) {\n        try { return galleryViewerHTML(folder, "data-hero-thumb", "hero-gallery"); }\n        catch (error) { console.error(error); return "<div>プレビューを読み込めませんでした。</div>"; }\n      }\n      function renderFolderDetail() {
         var f = folderById(currentFolderId);
         if (!f) { showHome(); return; }
         /* password gate: a locked folder (or a locked ancestor) shows
@@ -4107,7 +4107,7 @@
               '<button class="btn small danger" id="btn-delete-folder">フォルダを削除</button>' +
             "</div>" +
             (isFolderLocked(f) && !isAdmin ? '<div class="hero-actions"><button class="btn small" id="btn-relock-folder">再度ロックする</button></div>' : "") +
-            galleryViewerHTML(f, "data-hero-thumb", "hero-gallery") +
+            safeFolderGalleryHTML(f) +
           "</div>";
         $("#btn-edit-folder").addEventListener("click", function () { openFolderForm(f.id); });
         $("#btn-move-folder").addEventListener("click", function () { openFolderMoveModal(f.id); });
