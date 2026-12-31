@@ -349,7 +349,7 @@ jobs:
           if start < 0 or end < 0:
               raise SystemExit("safeFolderGalleryHTML boundaries not found")
           section = html[start:end]
-          repaired = section.replace("\\\\n", chr(10))
+          repaired = section.replace(chr(92) + "n", chr(10))
           if repaired != section:
               html = html[:start] + repaired + html[end:]
               path.write_text(html, encoding="utf-8")
