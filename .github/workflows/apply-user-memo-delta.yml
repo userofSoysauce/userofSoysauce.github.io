@@ -213,8 +213,8 @@ jobs:
           path = pathlib.Path("user-memo/index.html")
           html = path.read_text(encoding="utf-8")
           pattern = re.compile(r'--pattern: url\("data:image/svg\+xml,[\s\S]*?"\);')
-          html, count = pattern.subn('--pattern: url("assets/horseshoe-lattice.svg");', html)
-          if count == 0 and html.count("assets/horseshoe-lattice.svg") != 2:
+          html, count = pattern.subn('--pattern: url("assets/horseshoe-pattern.png");', html)
+          if count == 0 and html.count("assets/horseshoe-pattern.png") != 2:
               raise SystemExit(f"Expected 2 existing or replaceable background patterns, found {count}; refusing to modify page")
           if count not in (0, 2):
               raise SystemExit(f"Expected 2 background patterns, found {count}; refusing to modify page")
@@ -231,7 +231,7 @@ jobs:
           html = path.read_text(encoding="utf-8")
           old = "background-size: 72px 40px;"
           previous = "background-size: 470px 528px;"
-          current = "background-size: 250px 265px;"
+          current = "background-size: 251px 287px;"
           old_count = html.count(old)
           previous_count = html.count(previous)
           current_count = html.count(current)
