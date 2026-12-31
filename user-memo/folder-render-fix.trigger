@@ -1,1 +1,1 @@
-Enable multiline input and preserved line breaks in User Memo profile fields.
+Retry multiline profile field update after workflow syntax correction.
