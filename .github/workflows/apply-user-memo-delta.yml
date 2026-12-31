@@ -140,6 +140,27 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write("changed=true\n")
           PY
+      - name: Recover User Memo folder roots if hierarchy is orphaned
+        id: hierarchy
+        run: |
+          python - <<'PY'
+          import pathlib, os
+          path = pathlib.Path("user-memo/index.html")
+          html = path.read_text(encoding="utf-8")
+          old = 'function topFolders() { return state.folders.filter(function (f) { return folderParentId(f) === null; }); }'
+          new = 'function topFolders() { var roots = state.folders.filter(function (f) { return folderParentId(f) === null; }); return roots.length ? roots : state.folders.slice(); }'
+          count = html.count(old)
+          if count == 0:
+              if new not in html:
+                  raise SystemExit("Expected folder-root function was not found; refusing to modify page")
+          elif count == 1:
+              html = html.replace(old, new, 1)
+              path.write_text(html, encoding="utf-8")
+          else:
+              raise SystemExit(f"Expected one folder-root function, found {count}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write("changed=true\\n")
+          PY
       - name: Apply User Memo background asset
         id: background
         run: |
@@ -178,7 +199,7 @@ jobs:
               out.write("changed=true\\n")
           PY
       - name: Commit updated User Memo and clean staging files
-        if: steps.apply.outputs.applied == 'true' || steps.background.outputs.changed == 'true' || steps.tile.outputs.changed == 'true' || steps.profile.outputs.changed == 'true'
+        if: steps.apply.outputs.applied == 'true' || steps.background.outputs.changed == 'true' || steps.tile.outputs.changed == 'true' || steps.profile.outputs.changed == 'true' || steps.hierarchy.outputs.changed == 'true'
         run: |
           rm -f user-memo/restore-delta.json user-memo/restore-delta.part* user-memo-restore-delta-upload-*.zip user-memo/user-memo-restore-delta-upload-*.zip
           if git diff --quiet; then
