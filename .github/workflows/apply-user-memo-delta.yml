@@ -135,7 +135,7 @@ jobs:
           count = html.count(old)
           if count != 2:
               raise SystemExit(f"Expected 2 background-size declarations, found {count}; refusing to modify page")
-          html = html.replace(old, "background-size: 144px 80px;")
+          html = html.replace(old, "background-size: 470px 528px;")
           path.write_text(html, encoding="utf-8")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write("changed=true\\n")
