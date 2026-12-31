@@ -160,7 +160,7 @@ jobs:
           else:
               raise SystemExit(f"Expected one folder-root function, found {count}")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write("changed=true\\n")
+              out.write("changed=true" + chr(10))
           PY
       - name: Ensure all saved folders remain visible on the home screen
         id: visible
@@ -336,7 +336,7 @@ jobs:
           p = pathlib.Path("user-memo/index.html")
           s = p.read_text(encoding="utf-8")
           old = "      var loadingSafetyTimer = setTimeout(finishInitialLoading, 15000);"
-          new = old + "\\n      /* Reveal the already-rendered embedded content immediately; IndexedDB\\n         reconciliation continues asynchronously and must not block first paint. */\\n      finishInitialLoading();"
+          new = old + chr(10) + "      /* Reveal the already-rendered embedded content immediately; IndexedDB" + chr(10) + "         reconciliation continues asynchronously and must not block first paint. */" + chr(10) + "      finishInitialLoading();"
           if "Reveal the already-rendered embedded content immediately" not in s:
               if s.count(old) != 1:
                   raise SystemExit("Loading timer anchor mismatch")
