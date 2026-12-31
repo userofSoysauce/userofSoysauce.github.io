@@ -1912,20 +1912,25 @@
          shown beside the photo), "fact" (short items in a grid),
          "long" (labelled sections), "free" (自由欄, Markdown). */
       var PROFILE_FIELDS = [
-        { key: "name", label: "名前", kind: "head" },
-        { key: "kana", label: "ふりがな", kind: "head" },
-        { key: "age", label: "年齢", kind: "fact" },
-        { key: "birthday", label: "誕生日", kind: "fact" },
-        { key: "height", label: "身長", kind: "fact" },
-        { key: "job", label: "職業", kind: "fact" },
-        { key: "pronoun", label: "一人称", kind: "fact" },
-        { key: "family", label: "家族構成", kind: "long", wide: true },
-        { key: "personality", label: "性格", kind: "long", wide: true },
-        { key: "likes", label: "好きなもの", kind: "long" },
-        { key: "dislikes", label: "嫌いなもの", kind: "long" },
-        { key: "skills", label: "特技", kind: "long" },
-        { key: "free", label: "自由欄", kind: "free", wide: true }
-      ];
+      { key: "name", label: "名前", kind: "head" },
+      { key: "kana", label: "ふりがな", kind: "head" },
+      { key: "epithet", label: "二つ名", kind: "head" },
+      { key: "age", label: "年齢", kind: "fact" },
+      { key: "birthday", label: "誕生日", kind: "fact" },
+      { key: "height", label: "身長", kind: "fact" },
+      { key: "job", label: "職業", kind: "fact" },
+      { key: "affiliation", label: "所属", kind: "fact" },
+      { key: "pronoun", label: "一人称", kind: "fact" },
+      { key: "family", label: "家族構成", kind: "long", wide: true },
+      { key: "personality", label: "性格", kind: "long", wide: true },
+      { key: "likes", label: "好きなもの", kind: "long" },
+      { key: "dislikes", label: "嫌いなもの", kind: "long" },
+      { key: "skills", label: "特技", kind: "long" },
+      { key: "weaknesses", label: "弱点", kind: "long" },
+      { key: "appearance", label: "外見の特徴", kind: "long", wide: true },
+      { key: "associates", label: "関係者", kind: "long", wide: true },
+      { key: "free", label: "自由欄", kind: "free", wide: true }
+    ];
       function profileFieldsOf(p) {
         var src = (p && p.fields && typeof p.fields === "object") ? p.fields : {};
         var out = {};
