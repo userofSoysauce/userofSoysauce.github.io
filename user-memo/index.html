@@ -4756,6 +4756,7 @@
         enableProfileMultilineFields(wrap);
         enableProfileMultilineFields(wrap);
         enableProfileMultilineFields(wrap);
+        enableProfileMultilineFields(wrap);
         wrap.querySelectorAll("[data-pfield]").forEach(function (inp) {
           inp.addEventListener("input", function () {
             var pg = pendingGalleryPages[+inp.getAttribute("data-pidx")];
@@ -4954,6 +4955,7 @@
         /* profile page items: typing writes straight into the
            pending page, so reordering or picking an image (which
            re-renders the editor) never loses in-progress input */
+        enableProfileMultilineFields(wrap);
         enableProfileMultilineFields(wrap);
         enableProfileMultilineFields(wrap);
         enableProfileMultilineFields(wrap);
