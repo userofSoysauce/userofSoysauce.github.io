@@ -336,12 +336,19 @@ jobs:
           p = pathlib.Path("user-memo/index.html")
           s = p.read_text(encoding="utf-8")
           old = "      var loadingSafetyTimer = setTimeout(finishInitialLoading, 15000);"
-          new = old + chr(10) + "      /* Reveal the already-rendered embedded content immediately; IndexedDB" + chr(10) + "         reconciliation continues asynchronously and must not block first paint. */" + chr(10) + "      finishInitialLoading();"
-          if "Reveal the already-rendered embedded content immediately" not in s:
+          marker = "Reveal the already-rendered embedded content immediately"
+          if marker not in s:
               if s.count(old) != 1:
                   raise SystemExit("Loading timer anchor mismatch")
+              new = old + chr(10) + "      /* Reveal the already-rendered embedded content immediately; IndexedDB" + chr(10) + "         reconciliation continues asynchronously and must not block first paint. */" + chr(10) + "      finishInitialLoading();"
               s = s.replace(old, new, 1)
-              p.write_text(s, encoding="utf-8")
+          else:
+              # Repair a previous malformed insertion that contained literal backslash-n text.
+              pos = s.index(marker)
+              line_start = s.rfind(old, 0, pos)
+              line_end = s.index("      finishInitialLoading();", pos) + len("      finishInitialLoading();")
+              s = s[:line_start] + old + chr(10) + "      /* Reveal the already-rendered embedded content immediately; IndexedDB" + chr(10) + "         reconciliation continues asynchronously and must not block first paint. */" + chr(10) + "      finishInitialLoading();" + s[line_end:]
+          p.write_text(s, encoding="utf-8")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write("changed=true\\n")
           PY
