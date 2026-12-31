@@ -6739,7 +6739,7 @@
         if (el) el.hidden = true;
         document.body.classList.remove("is-loading");
       }
-      var loadingSafetyTimer = setTimeout(finishInitialLoading, 15000);
+      var loadingSafetyTimer = setTimeout(finishInitialLoading, 15000);\n      /* Reveal the already-rendered embedded content immediately; IndexedDB\n         reconciliation continues asynchronously and must not block first paint. */\n      finishInitialLoading();
       /* migrate any existing localStorage data into IndexedDB (the new
          primary store) and adopt the IndexedDB state if it is richer */
       Promise.resolve(reconcileWithIndexedDB()).then(function () {
