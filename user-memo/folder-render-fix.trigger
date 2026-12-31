@@ -1,1 +1,1 @@
-Run folder rendering repair.
+Restore folder rendering using stable workflow.
