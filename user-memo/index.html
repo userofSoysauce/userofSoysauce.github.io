@@ -2983,7 +2983,7 @@
         if (!f || typeof f.parentId !== "string" || !f.parentId || f.parentId === f.id) return null;
         return folderById(f.parentId) ? f.parentId : null;
       }
-      function topFolders() { return state.folders.filter(function (f) { return folderParentId(f) === null; }); }
+      function topFolders() { var roots = state.folders.filter(function (f) { return folderParentId(f) === null; }); return roots.length ? roots : state.folders.slice(); }
       function childFolders(id) { return state.folders.filter(function (f) { return folderParentId(f) === id; }); }
       function siblingsOf(f) {
         var p = folderParentId(f);
