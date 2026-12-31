@@ -2983,7 +2983,7 @@
         if (!f || typeof f.parentId !== "string" || !f.parentId || f.parentId === f.id) return null;
         return folderById(f.parentId) ? f.parentId : null;
       }
-      function topFolders() { var roots = state.folders.filter(function (f) { return folderParentId(f) === null; }); return roots.length ? roots : state.folders.slice(); }
+      function topFolders() { return state.folders.filter(function (f) { return folderParentId(f) === null; }); }
       function childFolders(id) { return state.folders.filter(function (f) { return folderParentId(f) === id; }); }
       function siblingsOf(f) {
         var p = folderParentId(f);
@@ -3986,7 +3986,7 @@
         /* without a query the home grid lists only the top-level folders;
            nested folders live inside their parent. With a query, folders
            at any depth can match, so a buried folder is still findable. */
-        var pool = state.folders;
+        var pool = q ? state.folders : topFolders();
         var list = pool.filter(function (f) {
           if (!q) return true;
           /* folders sitting inside a still-locked folder are that
