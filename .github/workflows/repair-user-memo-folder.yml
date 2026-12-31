@@ -1,0 +1,55 @@
+name: Repair User Memo folder rendering
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'user-memo/folder-render-repair-*.trigger'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Add safe folder gallery fallback
+        run: |
+          python - <<'PY'
+          import pathlib
+          p = pathlib.Path("user-memo/index.html")
+          s = p.read_text(encoding="utf-8")
+          old = 'galleryViewerHTML(f, "data-hero-thumb", "hero-gallery")'
+          new = 'safeFolderGalleryHTML(f)'
+          if new not in s:
+              if s.count(old) != 1:
+                  raise SystemExit("Folder gallery call did not match exactly once")
+              helper = """      function safeFolderGalleryHTML(folder) {
+        try {
+          return galleryViewerHTML(folder, "data-hero-thumb", "hero-gallery");
+        } catch (error) {
+          console.error("User Memo folder preview failed:", error);
+          return '<div class="gallery-preview-error">プレビューを読み込めませんでした。</div>';
+        }
+      }
+"""
+              marker = "      function renderFolderDetail() {"
+              if s.count(marker) != 1:
+                  raise SystemExit("renderFolderDetail marker mismatch")
+              s = s.replace(marker, helper + marker, 1).replace(old, new, 1)
+              p.write_text(s, encoding="utf-8")
+          print("Safe folder preview fallback is present.")
+          PY
+      - name: Commit repair
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add user-memo/index.html
+          if git diff --cached --quiet; then
+            echo "No change required."
+            exit 0
+          fi
+          git commit -m "Repair User Memo folder rendering"
+          git push origin main
