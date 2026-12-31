@@ -165,7 +165,7 @@ jobs:
           path = pathlib.Path("user-memo/index.html")
           html = path.read_text(encoding="utf-8")
           old = "background-size: 72px 40px;"
-          current = "background-size: 470px 528px;"
+          current = "background-size: 500px 530px;"
           count = html.count(old)
           if count == 0 and html.count(current) != 2:
               raise SystemExit("Expected 2 old or 2 updated background-size declarations; refusing to modify page")
