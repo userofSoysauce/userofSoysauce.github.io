@@ -3986,7 +3986,7 @@
         /* without a query the home grid lists only the top-level folders;
            nested folders live inside their parent. With a query, folders
            at any depth can match, so a buried folder is still findable. */
-        var pool = q ? state.folders : topFolders();
+        var pool = state.folders;
         var list = pool.filter(function (f) {
           if (!q) return true;
           /* folders sitting inside a still-locked folder are that
