@@ -2942,6 +2942,7 @@
       var readingFileId = null;
       var movingFileId = null; /* file currently being moved to another folder */
       var copyingFileId = null; /* file currently being duplicated into a folder */
+      var copyingFolderId = null; /* folder currently being duplicated into a parent */
       var movingFolderId = null; /* folder currently being moved into another folder (or to the top level) */
       var pendingImages = { folder: [], file: [], gallery: [] }; /* working copy of the images array while a form is open */
       var pendingIcon = { folder: null, file: null, gallery: null }; /* working copy of the 1:1 icon (separate from gallery) while a form is open */
@@ -3909,6 +3910,18 @@
           });
         });
       }
+      function folderCopyBtnHTML(f) {
+        return '<button type="button" class="move-btn" data-copy-folder="' + f.id + '" aria-label="フォルダ「' + esc(f.name) + '」を複製">' + ICON_COPY + "複製</button>";
+      }
+      function wireFolderCopyButtons(scope) {
+        if (!scope) return;
+        scope.querySelectorAll("[data-copy-folder]").forEach(function (b) {
+          b.addEventListener("click", function (e) {
+            e.stopPropagation();
+            openFolderCopyModal(b.getAttribute("data-copy-folder"));
+          });
+        });
+      }
       function openFolderMoveModal(folderId) {
         if (!requireAdmin()) return;
         var f = folderById(folderId);
@@ -3971,6 +3984,100 @@
         movingFolderId = null;
         closeModal($("#modal-move"));
         toast(dest ? "「" + f.name + "」を「" + dest.name + "」の中へ移動しました" : "「" + f.name + "」をトップレベルへ移動しました");
+        if (!$("#view-folder").hidden && currentFolderId) renderFolderDetail();
+        else renderFolders($("#search-input").value);
+        renderStats();
+      }
+      /* ---- duplicate a folder (with its whole subtree) ----
+         Deep-copies the folder, its subfolders and every file in
+         them under fresh ids, preserving sibling/file order. The
+         copy lands at the end of the chosen parent (or the top
+         level); copying into itself or a descendant is blocked in
+         the picker and re-checked here. When the destination is
+         the current parent, the copy's name gets 「のコピー」
+         appended so the two can be told apart. */
+      function openFolderCopyModal(folderId) {
+        if (!requireAdmin()) return;
+        var f = folderById(folderId);
+        if (!f) return;
+        copyingFolderId = folderId;
+        movingFileId = null;
+        movingFolderId = null;
+        copyingFileId = null;
+        var curParentId = folderParentId(f);
+        var blocked = descendantFolderIds(f.id);
+        $("#move-title").textContent = "フォルダを複製";
+        $("#move-desc").innerHTML = "「<b>" + esc(f.name) + "</b>」のコピーを作る場所を選んでください。中身（ページ・ファイル・子フォルダ）も全部一緒に複製され、選んだ場所の一番最後に並びます。";
+        var topIsCur = !curParentId;
+        var html = '<button type="button" class="move-dest" data-copy-folder-dest="">' +
+          '<span class="move-dest-name">トップレベル（フォルダ一覧）' + (topIsCur ? '<span class="move-here">現在の場所</span>' : "") + "</span>" +
+          '<span class="move-dest-path">どのフォルダの中でもない一番上の階層 ・ フォルダ' + topFolders().length + "件</span>" +
+        "</button>";
+        html += folderTreeList().map(function (entry) {
+          var d = entry.folder;
+          var isSelf = d.id === f.id;
+          var isDesc = !isSelf && !!blocked[d.id];
+          var isCur = d.id === curParentId;
+          var badge = isSelf ? '<span class="move-here">このフォルダ自身</span>'
+            : isDesc ? '<span class="move-here">このフォルダの中</span>'
+            : isCur ? '<span class="move-here">現在の親フォルダ</span>' : "";
+          var pathStr = folderPath(d.id).map(function (p) { return p.name; }).join(" / ");
+          var indent = 14 + entry.depth * 22;
+          return '<button type="button" class="move-dest" data-copy-folder-dest="' + d.id + '" style="padding-left:' + indent + 'px"' + ((isSelf || isDesc) ? " disabled" : "") + ">" +
+            '<span class="move-dest-name">' + esc(d.name) + badge + "</span>" +
+            '<span class="move-dest-path">' + esc(pathStr) + " ・ 子フォルダ" + childFolders(d.id).length + "件</span>" +
+          "</button>";
+        }).join("");
+        $("#move-list").innerHTML = html;
+        $("#move-list").querySelectorAll("[data-copy-folder-dest]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            duplicateFolderInto(copyingFolderId, b.getAttribute("data-copy-folder-dest") || null);
+          });
+        });
+        openModal("#modal-move");
+      }
+      function duplicateFolderInto(folderId, destId) {
+        if (!isAdmin) return;
+        var f = folderById(folderId);
+        if (!f) return;
+        var dest = destId ? folderById(destId) : null;
+        if (destId && !dest) return;
+        if (dest && descendantFolderIds(f.id)[dest.id]) return;
+        /* collect the subtree depth-first so sibling order survives */
+        var subtree = [];
+        (function walk(folder) {
+          subtree.push(folder);
+          childFolders(folder.id).forEach(walk);
+        })(f);
+        var idMap = {};
+        subtree.forEach(function (x) { idMap[x.id] = uid(); });
+        var newFolders = subtree.map(function (x) {
+          var c = JSON.parse(JSON.stringify(x));
+          c.id = idMap[x.id];
+          if (x.id === f.id) {
+            if (dest) c.parentId = dest.id; else delete c.parentId;
+            if ((dest ? dest.id : null) === folderParentId(f)) c.name = f.name + "のコピー";
+            c.updated = today();
+          } else {
+            c.parentId = idMap[folderParentId(x)];
+          }
+          return c;
+        });
+        var newFiles = state.files.filter(function (x) {
+          return x && idMap[x.folderId];
+        }).map(function (x) {
+          var c = JSON.parse(JSON.stringify(x));
+          c.id = uid();
+          c.folderId = idMap[x.folderId];
+          c.updated = today();
+          return c;
+        });
+        state.folders = state.folders.concat(newFolders);
+        state.files = state.files.concat(newFiles);
+        saveState();
+        copyingFolderId = null;
+        closeModal($("#modal-move"));
+        toast("「" + newFolders[0].name + "」を" + (dest ? "「" + dest.name + "」の中" : "トップレベル") + "に複製しました");
         if (!$("#view-folder").hidden && currentFolderId) renderFolderDetail();
         else renderFolders($("#search-input").value);
         renderStats();
@@ -4049,7 +4156,7 @@
                     '<button type="button" class="reorder-btn" data-folder-move="-1" data-fid="' + f.id + '" aria-label="フォルダ「' + esc(f.name) + '」を前へ移動"' + (sibIdx <= 0 ? " disabled" : "") + ">↑</button>" +
                     '<button type="button" class="reorder-btn" data-folder-move="1" data-fid="' + f.id + '" aria-label="フォルダ「' + esc(f.name) + '」を後へ移動"' + (sibIdx >= sibTotal - 1 ? " disabled" : "") + ">↓</button>"
                   : '<span class="drag-hint"></span>') +
-                (canMove ? folderMoveBtnHTML(f) : "") +
+                (canMove ? folderMoveBtnHTML(f) + folderCopyBtnHTML(f) : "") +
               "</div>"
             : "") +
           "</div>"
@@ -4086,7 +4193,7 @@
           return folderCardHTML(f, sibs.indexOf(f), sibs.length, isAdmin && !q, isAdmin);
         }).join("");
         if (isAdmin && !q) wireFolderReorder(grid);
-        if (isAdmin) wireFolderMoveButtons(grid);
+        if (isAdmin) { wireFolderMoveButtons(grid); wireFolderCopyButtons(grid); }
         if (q && list.length === 0 && fileMatches.length === 0) {
           $("#search-results").innerHTML = '<div class="empty"><p class="big">見つかりませんでした</p><p>「' + esc(filter) + "」に合うファイル・フォルダはありません。</p></div>";
         }
@@ -4182,6 +4289,7 @@
             '<div class="hero-actions admin-only">' +
               '<button class="btn small" id="btn-edit-folder">フォルダを編集</button>' +
               '<button class="btn small" id="btn-move-folder">フォルダを移動</button>' +
+              '<button class="btn small" id="btn-copy-folder">フォルダを複製</button>' +
               '<button class="btn small danger" id="btn-delete-folder">フォルダを削除</button>' +
             "</div>" +
             (isFolderLocked(f) && !isAdmin ? '<div class="hero-actions"><button class="btn small" id="btn-relock-folder">再度ロックする</button></div>' : "") +
@@ -4189,6 +4297,7 @@
           "</div>";
         $("#btn-edit-folder").addEventListener("click", function () { openFolderForm(f.id); });
         $("#btn-move-folder").addEventListener("click", function () { openFolderMoveModal(f.id); });
+        $("#btn-copy-folder").addEventListener("click", function () { openFolderCopyModal(f.id); });
         $("#btn-delete-folder").addEventListener("click", function () { askDeleteFolder(f.id); });
         var relockBtn = $("#btn-relock-folder");
         if (relockBtn) relockBtn.addEventListener("click", function () {
@@ -4226,7 +4335,7 @@
         subGrid.innerHTML = kids.map(function (k, i) {
           return folderCardHTML(k, i, kids.length, isAdmin, isAdmin);
         }).join("");
-        if (isAdmin && kids.length) { wireFolderReorder(subGrid); wireFolderMoveButtons(subGrid); }
+        if (isAdmin && kids.length) { wireFolderReorder(subGrid); wireFolderMoveButtons(subGrid); wireFolderCopyButtons(subGrid); }
 
         var fs = filesOf(f.id);
         /* tag filter bar: every tag used in this folder, tap to filter the list */
