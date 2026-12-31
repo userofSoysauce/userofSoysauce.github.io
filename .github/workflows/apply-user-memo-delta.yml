@@ -118,7 +118,9 @@ jobs:
           html = path.read_text(encoding="utf-8")
           pattern = re.compile(r'--pattern: url\("data:image/svg\+xml,[\s\S]*?"\);')
           html, count = pattern.subn('--pattern: url("assets/horseshoe-lattice.svg");', html)
-          if count != 2:
+          if count == 0 and html.count("assets/horseshoe-lattice.svg") != 2:
+              raise SystemExit(f"Expected 2 existing or replaceable background patterns, found {count}; refusing to modify page")
+          if count not in (0, 2):
               raise SystemExit(f"Expected 2 background patterns, found {count}; refusing to modify page")
           path.write_text(html, encoding="utf-8")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
