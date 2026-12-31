@@ -1,1 +1,1 @@
-Repair all literal newline escapes around safeFolderGalleryHTML.
+Run exact backslash-n repair in safeFolderGalleryHTML.
