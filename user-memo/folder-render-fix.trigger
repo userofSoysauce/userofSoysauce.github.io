@@ -1,1 +1,1 @@
-Retry safeFolderGalleryHTML newline repair after concurrent push.
+Repair all literal newline escapes around safeFolderGalleryHTML.
