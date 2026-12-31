@@ -310,12 +310,13 @@ jobs:
           html = path.read_text(encoding="utf-8")
           old = 'galleryViewerHTML(f, "data-hero-thumb", "hero-gallery")'
           new = 'safeFolderGalleryHTML(f)'
-          helper = (
-              "      function safeFolderGalleryHTML(folder) {\\n"
-              "        try { return galleryViewerHTML(folder, \\"data-hero-thumb\\", \\"hero-gallery\\"); }\\n"
-              "        catch (error) { console.error(error); return \\"<div>プレビューを読み込めませんでした。</div>\\"; }\\n"
-              "      }\\n"
-          )
+          helper = "\\n".join([
+              '      function safeFolderGalleryHTML(folder) {',
+              '        try { return galleryViewerHTML(folder, "data-hero-thumb", "hero-gallery"); }',
+              '        catch (error) { console.error(error); return "<div>プレビューを読み込めませんでした。</div>"; }',
+              '      }',
+              ''
+          ])
           if new not in html:
               if html.count(old) != 1:
                   raise SystemExit("Expected one folder preview call")
